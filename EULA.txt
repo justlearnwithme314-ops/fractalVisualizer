@@ -1,0 +1,53 @@
+FRACTAL
+END USER LICENSE AGREEMENT
+==============================================================================
+
+>>> TEMPLATE - review and complete before distribution.                    <<<
+>>> Text in [brackets] is a placeholder.                                   <<<
+
+Copyright (c) 2026 M4thL0v3R. All rights reserved.
+
+1. LICENSE GRANT
+   M4thL0v3R grants you a non-exclusive, non-transferable license to install
+   and use Fractal ("the Software"), subject to the terms below.
+
+2. RESTRICTIONS
+   You may not sell, rent, lease or sublicense the Software, or remove any
+   proprietary notices. [Add reverse-engineering / redistribution terms.]
+
+3. OWNERSHIP
+   The Software is licensed, not sold. M4thL0v3R retains all rights, title
+   and interest in the Software, except for the third-party components listed
+   in section 7, which remain the property of their respective owners.
+
+4. NO WARRANTY
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+   IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+   FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+
+5. LIMITATION OF LIABILITY
+   [Liability terms.]
+
+6. GOVERNING LAW
+   [Jurisdiction.]
+
+7. THIRD-PARTY COMPONENTS
+   The Software includes the following open-source components. Their licenses
+   apply to those components and must be shipped with any distribution
+   (copy each project's LICENSE file next to this one).
+
+   - GLFW 3.4                 zlib/libpng license      https://www.glfw.org
+   - GLEW 2.2.0               Modified BSD / MIT       https://glew.sourceforge.net
+   - Dear ImGui 1.91.9        MIT                      https://github.com/ocornut/imgui
+   - PortAudio 19.7.0         MIT-style                https://www.portaudio.com
+   - nlohmann/json 3.11.3     MIT                      https://github.com/nlohmann/json
+   - stb_image / stb_truetype Public domain or MIT     https://github.com/nothings/stb
+   - Spout2 2.007h            BSD 2-Clause             https://spout.zeal.co
+   - FFmpeg (LGPL build)      LGPL 2.1 or later        https://ffmpeg.org
+       FFmpeg is dynamically linked (avcodec, avformat, avutil, swscale,
+       avdevice DLLs). Under the LGPL you must ship the FFmpeg license text,
+       state where its source can be obtained, and allow users to replace
+       the FFmpeg DLLs with their own builds.
+   - yt-dlp (optional, separate program, not distributed)  Unlicense
+
+==============================================================================

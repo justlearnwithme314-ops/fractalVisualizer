@@ -1,0 +1,24 @@
+# Build & CMake output
+build/
+out/
+CMakeUserPresets.json
+
+# Downloaded third-party dependencies (FFmpeg, etc.)
+third_party/
+
+# Runtime / user UI state / exported captures
+imgui.ini
+*.mp4
+*.png
+*.log
+*.tmp
+
+# IDE & OS files
+.vs/
+.vscode/
+*.user
+*.suo
+*.sln
+*.vcxproj*
+.DS_Store
+Thumbs.db

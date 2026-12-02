@@ -1,0 +1,467 @@
+{
+  "format": "Fractal",
+  "version": 2,
+  "currentScene": 0,
+  "scenes": [
+    {
+      "name": "Geometry",
+      "modules": [
+        {
+          "type": "Polygon",
+          "pos": [
+            0,
+            0
+          ],
+          "params": {
+            "Sides": 6,
+            "Fit": true
+          }
+        },
+        {
+          "type": "Scale",
+          "pos": [
+            280,
+            0
+          ],
+          "params": {
+            "X": 0.35,
+            "X For All": true
+          },
+          "links": {
+            "X": {
+              "source": 9,
+              "min": 0.1,
+              "max": 0.6,
+              "speed": 1.0,
+              "smoothing": 0.0
+            }
+          }
+        },
+        {
+          "type": "RotateAxis",
+          "pos": [
+            560,
+            0
+          ],
+          "params": {
+            "Axis": 2
+          },
+          "links": {
+            "Angle": {
+              "source": 6,
+              "min": 0,
+              "max": 360,
+              "speed": 0.1,
+              "smoothing": 0.0
+            }
+          }
+        },
+        {
+          "type": "Iterator",
+          "pos": [
+            840,
+            0
+          ],
+          "params": {
+            "Iterations": 6
+          }
+        },
+        {
+          "type": "ColorHSB",
+          "pos": [
+            1120,
+            0
+          ],
+          "params": {
+            "Saturation": 0.8,
+            "Override": true,
+            "Additive": true
+          },
+          "links": {
+            "Hue": {
+              "source": 6,
+              "min": 0,
+              "max": 1,
+              "speed": 0.05,
+              "smoothing": 0.0
+            }
+          }
+        },
+        {
+          "type": "Starfield",
+          "pos": [
+            0,
+            300
+          ],
+          "params": {
+            "Speed": 1.5,
+            "Stars/sec": 30
+          }
+        },
+        {
+          "type": "Spectrum",
+          "pos": [
+            0,
+            560
+          ],
+          "params": {
+            "Bars": true,
+            "Rounded": true
+          }
+        },
+        {
+          "type": "ColorRGB",
+          "pos": [
+            280,
+            560
+          ],
+          "params": {
+            "Red": 0.2,
+            "Green": 1.0,
+            "Blue": 0.6,
+            "Override": true,
+            "Additive": false
+          }
+        },
+        {
+          "type": "Model",
+          "pos": [
+            560,
+            300
+          ],
+          "params": {}
+        },
+        {
+          "type": "DepthTest",
+          "pos": [
+            840,
+            300
+          ]
+        },
+        {
+          "type": "RotateVector",
+          "pos": [
+            1120,
+            300
+          ],
+          "params": {
+            "X": 1,
+            "Y": 1,
+            "Z": 0
+          },
+          "links": {
+            "Angle": {
+              "source": 6,
+              "min": 0,
+              "max": 360,
+              "speed": 0.08,
+              "smoothing": 0.0
+            }
+          }
+        },
+        {
+          "type": "Scale",
+          "pos": [
+            1400,
+            300
+          ],
+          "params": {
+            "X": 0.4,
+            "X For All": true
+          }
+        },
+        {
+          "type": "Output",
+          "pos": [
+            1700,
+            150
+          ]
+        }
+      ],
+      "connections": [
+        {
+          "source": 0,
+          "target": 1,
+          "input": 0
+        },
+        {
+          "source": 1,
+          "target": 2,
+          "input": 0
+        },
+        {
+          "source": 2,
+          "target": 3,
+          "input": 0
+        },
+        {
+          "source": 3,
+          "target": 4,
+          "input": 0
+        },
+        {
+          "source": 6,
+          "target": 7,
+          "input": 0
+        },
+        {
+          "source": 8,
+          "target": 9,
+          "input": 0
+        },
+        {
+          "source": 9,
+          "target": 10,
+          "input": 0
+        },
+        {
+          "source": 10,
+          "target": 11,
+          "input": 0
+        },
+        {
+          "source": 5,
+          "target": 12,
+          "input": 0
+        },
+        {
+          "source": 7,
+          "target": 12,
+          "input": 1
+        },
+        {
+          "source": 4,
+          "target": 12,
+          "input": 2
+        },
+        {
+          "source": 11,
+          "target": 12,
+          "input": 3
+        }
+      ]
+    },
+    {
+      "name": "Feedback",
+      "modules": [
+        {
+          "type": "Fractal",
+          "pos": [
+            0,
+            0
+          ],
+          "params": {
+            "Real": -0.8
+          },
+          "links": {
+            "Imaginary": {
+              "source": 7,
+              "min": 0.1,
+              "max": 0.2,
+              "speed": 0.05,
+              "smoothing": 0.0
+            }
+          }
+        },
+        {
+          "type": "ColorHSB",
+          "pos": [
+            280,
+            0
+          ],
+          "params": {
+            "Hue": 0.6,
+            "Saturation": 0.8,
+            "Additive": false
+          }
+        },
+        {
+          "type": "Kaleidoscope",
+          "pos": [
+            560,
+            0
+          ],
+          "params": {
+            "Iterations": 8
+          },
+          "links": {
+            "Rotation": {
+              "source": 6,
+              "min": 0,
+              "max": 1,
+              "speed": 0.02,
+              "smoothing": 0.0
+            }
+          }
+        },
+        {
+          "type": "ISF",
+          "source": "Modules/Stylize/Zooming Feedback.fs",
+          "pos": [
+            840,
+            0
+          ],
+          "params": {
+            "FeedbackLevel": 0.85
+          }
+        },
+        {
+          "type": "ISF",
+          "source": "Modules/Generator/FFT Spectrogram.fs",
+          "pos": [
+            0,
+            300
+          ]
+        },
+        {
+          "type": "Transparency",
+          "pos": [
+            280,
+            300
+          ],
+          "params": {
+            "Amount": 0.6
+          }
+        },
+        {
+          "type": "Blend",
+          "pos": [
+            1120,
+            100
+          ],
+          "params": {
+            "Mode": 4
+          }
+        },
+        {
+          "type": "ISF",
+          "source": "Modules/v002/v002 Vignette.fs",
+          "pos": [
+            1400,
+            100
+          ]
+        },
+        {
+          "type": "Output",
+          "pos": [
+            1680,
+            100
+          ]
+        }
+      ],
+      "connections": [
+        {
+          "source": 0,
+          "target": 1,
+          "input": 0
+        },
+        {
+          "source": 1,
+          "target": 2,
+          "input": 0
+        },
+        {
+          "source": 2,
+          "target": 3,
+          "input": 0
+        },
+        {
+          "source": 3,
+          "target": 6,
+          "input": 0
+        },
+        {
+          "source": 4,
+          "target": 5,
+          "input": 0
+        },
+        {
+          "source": 5,
+          "target": 6,
+          "input": 1
+        },
+        {
+          "source": 6,
+          "target": 7,
+          "input": 0
+        },
+        {
+          "source": 7,
+          "target": 8,
+          "input": 0
+        }
+      ]
+    },
+    {
+      "name": "Scene In Scene",
+      "modules": [
+        {
+          "type": "Scene",
+          "source": "Geometry",
+          "pos": [
+            0,
+            0
+          ]
+        },
+        {
+          "type": "ISF",
+          "source": "Modules/Glitch/Bad TV.fs",
+          "pos": [
+            280,
+            0
+          ]
+        },
+        {
+          "type": "Text",
+          "pos": [
+            0,
+            300
+          ],
+          "params": {
+            "Text": "FRACTAL",
+            "Size": 6.0
+          }
+        },
+        {
+          "type": "Translate",
+          "pos": [
+            280,
+            300
+          ],
+          "params": {
+            "Y": -0.7
+          }
+        },
+        {
+          "type": "Output",
+          "pos": [
+            560,
+            100
+          ]
+        }
+      ],
+      "connections": [
+        {
+          "source": 0,
+          "target": 1,
+          "input": 0
+        },
+        {
+          "source": 2,
+          "target": 3,
+          "input": 0
+        },
+        {
+          "source": 1,
+          "target": 4,
+          "input": 0
+        },
+        {
+          "source": 3,
+          "target": 4,
+          "input": 1
+        }
+      ]
+    }
+  ]
+}
