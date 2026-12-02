@@ -10,6 +10,10 @@ Node-based, audio-reactive **OpenGL 3.3 / ISF** live visual synthesizer, shader 
   - **Generators & Audio Visualizers**: `Waveform`, `Spectrum`, `SineWave`, `Lissajous`, `Polygon`, `Starfield`, `Ocean`, `AudioTexture`, `AudioMeter`, `AudioRibbon`, `ParticleSystem`, `ProximityLines`, `Primitives3D`, OBJ `Model`, `Fractal`, `Shape`, `Metaballs`, `Noise`, `Ramp`, `ColorRamp`.
   - **Effects, Compositing & GPU Simulations**: `Blend` (32 modes), `Mix`, `MultiMix`, `Mask`, `Bloom`, `Dither`, `Fit`, `Projection`, `Feedback`, `Fluid`, `ReactionDiffusion`, `OpticalFlow`, `Curves`, `LUT` (`.cube` + built-in looks), `ImageAnalyze`, `Palette`, `Formula` (live GLSL editor), `PaintCanvas`, `Comment`.
   - **Media & Streams**: `ImageFile`, `ImageFolder`, `JpegFolder`, `VideoFile`, `VideoStream` (incl. YouTube via `yt-dlp`), `VideoCapture` / `VideoCaptureDS`, `SpoutReceiver` / `SpoutSender`.
+- **Audio Capture (Mic, Line-In & Windows System Sound Loopback)**:
+  - PortAudio mic/line-in devices **plus** zero-driver **Windows WASAPI System Audio Loopback** (`System Audio (Default Output)` and per-endpoint playback capture — reacts directly to Spotify, browsers, DAWs, or system audio without Stereo Mix or virtual cables).
+- **Unified Audio & Video I/O Manager (`Shift+I` / top-bar `I/O`)**:
+  - 3-tab control hub for **Audio Input** (8-band live spectrum, Peak/Vol/Beat meters, WASAPI loopback + PortAudio devices, Gain/Smoothing/Range), **Video Inputs** (+Video File, +Image File, URL/YouTube Stream, Webcams/Capture cards, Spout2 Senders, active scene media toggle table), and **Video Outputs & Projectors** (live projector matrix, Mute, Follow Master, SpoutSender, PNG/MP4 export).
 - **Global BPM Transport & Modulation Bus**:
   - Play/Pause, Rewind, BPM (20–300), Tap Tempo, beat/bar sync, 8-band FFT (`SubBass`..`Air`), spectral `Onset`, `Centroid`, BPM-synced LFOs, inline algebraic `Expression` evaluator, `ModMatrixPanel` (`Shift+M`), `Macro1..8`, `XY1..2`, `MouseX/Y`, `Gamepad`.
 - **Bidirectional MIDI & OSC**:
@@ -20,7 +24,7 @@ Node-based, audio-reactive **OpenGL 3.3 / ISF** live visual synthesizer, shader 
   - Master `Dimmer`, `Speed`, `Blackout`, `Strobe`, `Freeze`, custom Key/MIDI effect Power/Bypass/Hold bindings (`Shift+K`).
   - **10 Quick Preset Slots** (`F1..F10` / `Shift+F1..F10`), `Presets/` folder disk hot-loading + file auto-reload (`Shift+B`), and `1..9` / `[`/`]` scene switching with GPU transitions (`Cut`, `Crossfade`, `Additive`, `Wipe Left`, `Zoom Dissolve`).
 - **Multi-Screen & Multi-Projector Outputs**:
-  - `OutputWindowManager` + `OutputManagerPanel` (`Shift+O`): shared-context GLFW windows per display/projector with independent Scene/Master routing, UV spanning crop, 4-corner keystone warp, 4-edge soft blending, brightness/flip, calibration grid, and Identify Outputs.
+  - `OutputWindowManager` + `OutputManagerPanel` (`Shift+O`): shared-context GLFW windows per display/projector with independent Scene/Master routing, **Mute**, **Follow Master (BLK/Dim/Strobe)**, spanning UV crop, 4-corner keystone warp, 4-edge soft blending, brightness/flip, calibration grid, and Identify Outputs.
 - **Export, Undo & Headless CLI**:
   - PNG snapshots (`Ctrl+Shift+E`), FFmpeg MP4 video recording (`REC`), 7 starter templates, node-graph Minimap & Grid Snap, full `UndoHistory` (`Ctrl+Z` / `Ctrl+Y`), and headless CLI (`--validate`, `--render`, `--frame`, `--screenshot`, `--test-modules`, `--no-audio`).
 
@@ -79,6 +83,7 @@ CMake automatically downloads GLFW 3.4, GLEW 2.2.0, Dear ImGui (docking), nlohma
 | `Shift+K` | Toggle Show Control & Effect Keybinds Panel |
 | `Shift+B` | Toggle Hot-Load Presets Browser |
 | `Shift+O` | Toggle Multi-Screen / Projector Output Manager |
+| `Shift+I` | Toggle Audio & Video I/O Manager (incl. System Sound Loopback) |
 | `Ctrl+Shift+E` | Export PNG Snapshot |
 
 ### CLI Examples

@@ -183,6 +183,7 @@ set(FRACTAL_SOURCES
     src/ui/ShowControlPanel.cpp
     src/ui/PresetsPanel.cpp
     src/ui/OutputManagerPanel.cpp
+    src/ui/AudioVideoIOPanel.cpp
 
     src/modules/Module.cpp
     src/modules/ISFModule.cpp

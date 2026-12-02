@@ -39,6 +39,7 @@ uniform int uFlipY;
 uniform int uTestGrid;
 uniform int uIdentify;
 uniform int uOutputIndex;
+uniform int uStrobeFlash;
 in vec2 vUV;
 out vec4 fragColor;
 
@@ -76,6 +77,7 @@ void main() {
     samp = mix(uCrop.xy, uCrop.zw, samp);
 
     vec3 col = texture(uTex, samp).rgb * uBrightness;
+    if (uStrobeFlash == 1) col = vec3(1.0);
 
     // 4-edge soft projector blending with gamma curve
     float att = 1.0;
@@ -278,7 +280,9 @@ std::vector<std::string> OutputWindowManager::getRequiredExtraScenes(const std::
 }
 
 void OutputWindowManager::renderAll(GLFWwindow* mainWindow, uint32_t mainOutputTex,
-                                    const std::function<uint32_t(const std::string&)>& sceneTexLookup) {
+                                    const std::function<uint32_t(const std::string&)>& sceneTexLookup,
+                                    float masterDimmer, bool masterBlackout,
+                                    bool masterStrobeFlash) {
     if (!mainWindow) return;
     bool anyOpen = false;
     for (const auto& e : m_outputs) if (e.window) { anyOpen = true; break; }
@@ -301,6 +305,17 @@ void OutputWindowManager::renderAll(GLFWwindow* mainWindow, uint32_t mainOutputT
             if (st) tex = st;
         }
 
+        float effBrightness = e.config.muted ? 0.0f : e.config.brightness;
+        int strobeFlag = 0;
+        if (!e.config.sourceScene.empty() && e.config.followMaster && !e.config.muted) {
+            if (masterBlackout) {
+                effBrightness = 0.0f;
+            } else {
+                effBrightness *= masterDimmer;
+                if (masterStrobeFlash) strobeFlag = 1;
+            }
+        }
+
         int fbw = 0, fbh = 0;
         glfwGetFramebufferSize(e.window, &fbw, &fbh);
         glfwMakeContextCurrent(e.window);
@@ -321,12 +336,13 @@ void OutputWindowManager::renderAll(GLFWwindow* mainWindow, uint32_t mainOutputT
             e.shader->setVec4("uBlend", e.config.edgeBlend[0], e.config.edgeBlend[1],
                               e.config.edgeBlend[2], e.config.edgeBlend[3]);
             e.shader->setFloat("uGamma", e.config.edgeGamma);
-            e.shader->setFloat("uBrightness", e.config.brightness);
+            e.shader->setFloat("uBrightness", effBrightness);
             e.shader->setInt("uFlipX", e.config.flipX ? 1 : 0);
             e.shader->setInt("uFlipY", e.config.flipY ? 1 : 0);
             e.shader->setInt("uTestGrid", e.config.testGrid ? 1 : 0);
             e.shader->setInt("uIdentify", m_identifyTimer > 0.0f ? 1 : 0);
             e.shader->setInt("uOutputIndex", static_cast<int>(i));
+            e.shader->setInt("uStrobeFlash", strobeFlag);
 
             glBindVertexArray(e.vao);
             glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
@@ -359,7 +375,9 @@ json OutputWindowManager::toJSON() const {
             {"brightness", c.brightness},
             {"flipX", c.flipX},
             {"flipY", c.flipY},
-            {"testGrid", c.testGrid}
+            {"testGrid", c.testGrid},
+            {"muted", c.muted},
+            {"followMaster", c.followMaster}
         });
     }
     return arr;
@@ -388,6 +406,8 @@ void OutputWindowManager::fromJSON(const json& j, GLFWwindow* mainWindow) {
         c.flipX = jc.value("flipX", false);
         c.flipY = jc.value("flipY", false);
         c.testGrid = jc.value("testGrid", false);
+        c.muted = jc.value("muted", false);
+        c.followMaster = jc.value("followMaster", false);
         int idx = addOutput(c);
         if (c.enabled && mainWindow) openOutput(idx, mainWindow);
     }

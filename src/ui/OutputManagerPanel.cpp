@@ -105,6 +105,11 @@ void OutputManagerPanel::render(Application& app, bool& open) {
             }
 
             ImGui::SliderFloat("Brightness", &c.brightness, 0.0f, 1.5f, "%.2f");
+            ImGui::Checkbox("Mute", &c.muted); ImGui::SameLine();
+            ImGui::Checkbox("Follow Master (BLK/Dim/Strobe)", &c.followMaster);
+            if (ImGui::IsItemHovered()) {
+                ImGui::SetTooltip("When Source is a Scene, apply Master Blackout, Dimmer, and Strobe to this output");
+            }
             ImGui::Checkbox("Flip X", &c.flipX); ImGui::SameLine();
             ImGui::Checkbox("Flip Y", &c.flipY); ImGui::SameLine();
             ImGui::Checkbox("Test Grid", &c.testGrid);

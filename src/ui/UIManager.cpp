@@ -12,6 +12,7 @@
 #include "ui/ShowControlPanel.h"
 #include "ui/PresetsPanel.h"
 #include "ui/OutputManagerPanel.h"
+#include "ui/AudioVideoIOPanel.h"
 
 #include "core/Application.h"
 #include "core/Renderer.h"
@@ -68,6 +69,7 @@ bool UIManager::initialize(GLFWwindow* window) {
     m_showControlPanel = std::make_unique<ShowControlPanel>();
     m_presetsPanel = std::make_unique<PresetsPanel>();
     m_outputManagerPanel = std::make_unique<OutputManagerPanel>();
+    m_audioVideoIOPanel = std::make_unique<AudioVideoIOPanel>();
 
     applyDarkTheme();
     std::snprintf(m_pathBuffer, sizeof(m_pathBuffer), "project.fractal");
@@ -90,6 +92,7 @@ void UIManager::shutdown() {
     m_showControlPanel.reset();
     m_presetsPanel.reset();
     m_outputManagerPanel.reset();
+    m_audioVideoIOPanel.reset();
 
     ImGui_ImplOpenGL3_Shutdown();
     ImGui_ImplGlfw_Shutdown();
@@ -207,7 +210,7 @@ void UIManager::render(Application& app) {
     ImGui::SetNextWindowSize(ImVec2(ws.x * 0.35f, ws.y * 0.22f), ImGuiCond_FirstUseEver);
     m_moduleInspector->render(app, m_selected);
 
-    // Panel shortcuts (Shift+M/P/U/K/B/O) when not typing
+    // Panel shortcuts (Shift+M/P/U/K/B/O/I) when not typing
     const ImGuiIO& io = ImGui::GetIO();
     if (!io.WantTextInput && io.KeyShift && !io.KeyCtrl && !io.KeyAlt) {
         if (ImGui::IsKeyPressed(ImGuiKey_M)) m_showModMatrix = !m_showModMatrix;
@@ -216,6 +219,7 @@ void UIManager::render(Application& app) {
         if (ImGui::IsKeyPressed(ImGuiKey_K)) m_openShowControl = !m_openShowControl;
         if (ImGui::IsKeyPressed(ImGuiKey_B)) m_openPresetsPanel = !m_openPresetsPanel;
         if (ImGui::IsKeyPressed(ImGuiKey_O)) m_openOutputManager = !m_openOutputManager;
+        if (ImGui::IsKeyPressed(ImGuiKey_I)) m_openAudioVideoIO = !m_openAudioVideoIO;
     }
 
     ImGui::SetNextWindowPos(ImVec2(wp.x + 20, wp.y + 40), ImGuiCond_FirstUseEver);
@@ -241,6 +245,10 @@ void UIManager::render(Application& app) {
     ImGui::SetNextWindowPos(ImVec2(wp.x + 120, wp.y + 100), ImGuiCond_FirstUseEver);
     ImGui::SetNextWindowSize(ImVec2(460, 500), ImGuiCond_FirstUseEver);
     m_outputManagerPanel->render(app, m_openOutputManager);
+
+    ImGui::SetNextWindowPos(ImVec2(wp.x + 140, wp.y + 90), ImGuiCond_FirstUseEver);
+    ImGui::SetNextWindowSize(ImVec2(620, 520), ImGuiCond_FirstUseEver);
+    m_audioVideoIOPanel->render(app, m_openAudioVideoIO);
 
     if (m_showImGuiDemo) ImGui::ShowDemoWindow(&m_showImGuiDemo);
 
@@ -388,11 +396,32 @@ void UIManager::renderMenuBar(Application& app) {
         if (!cap || !cap->isAvailable()) {
             ImGui::TextDisabled("Audio input not available");
         } else {
-            ImGui::TextDisabled("Input device");
+            if (AudioCapture::isSystemLoopbackSupported()) {
+                ImGui::TextDisabled("System Audio (PC Sound - WASAPI)");
+                const bool sysDefActive = cap->isCapturing() && cap->isLoopbackCapturing() && cap->getCurrentEndpointId().empty();
+                if (ImGui::MenuItem("System Audio (Default Output)", nullptr, sysDefActive)) {
+                    app.selectSystemAudio("");
+                }
+                if (ImGui::BeginMenu("System Audio Endpoints")) {
+                    for (const auto& dev : cap->getLoopbackDeviceList()) {
+                        if (dev.endpointId.empty()) continue;
+                        const bool act = cap->isCapturing() && cap->isLoopbackCapturing() &&
+                                         dev.endpointId == cap->getCurrentEndpointId();
+                        std::string label = dev.name + (dev.isDefault ? " (default)" : "") + "##sys" + std::to_string(dev.index);
+                        if (ImGui::MenuItem(label.c_str(), nullptr, act)) {
+                            app.selectSystemAudio(dev.endpointId);
+                        }
+                    }
+                    ImGui::EndMenu();
+                }
+                ImGui::Separator();
+            }
+            ImGui::TextDisabled("Microphone / Line-In Devices");
             for (const auto& dev : cap->getDeviceList()) {
                 std::string label = dev.name + "  [" + dev.hostApi + "]" + (dev.isDefault ? " (default)" : "") +
                                     "##dev" + std::to_string(dev.index);
-                if (ImGui::MenuItem(label.c_str(), nullptr, dev.index == cap->getCurrentDevice())) {
+                const bool act = cap->isCapturing() && !cap->isLoopbackCapturing() && dev.index == cap->getCurrentDevice();
+                if (ImGui::MenuItem(label.c_str(), nullptr, act)) {
                     app.selectAudioDevice(dev.index);
                 }
             }
@@ -407,6 +436,8 @@ void UIManager::renderMenuBar(Application& app) {
             float range = an->getDynamicRange();
             if (ImGui::SliderFloat("Range (dB)", &range, 30.0f, 120.0f, "%.0f")) an->setDynamicRange(range);
         }
+        ImGui::Separator();
+        ImGui::MenuItem("Audio & Video I/O Manager...", "Shift+I", &m_openAudioVideoIO);
         ImGui::EndMenu();
     }
 
@@ -438,6 +469,7 @@ void UIManager::renderMenuBar(Application& app) {
     }
 
     if (ImGui::BeginMenu("View")) {
+        ImGui::MenuItem("Audio & Video I/O Manager", "Shift+I", &m_openAudioVideoIO);
         ImGui::MenuItem("Show Control (MIDI / Serial / FX)", "Shift+K", &m_openShowControl);
         ImGui::MenuItem("Scenes & Hot-Load Presets", "Shift+B", &m_openPresetsPanel);
         ImGui::MenuItem("Screens & Projectors", "Shift+O", &m_openOutputManager);
@@ -525,10 +557,14 @@ void UIManager::renderMenuBar(Application& app) {
             if (ImGui::Button("FRZ")) sc->master().freeze = !frz;
             if (frz) ImGui::PopStyleColor();
         }
-        if (OutputWindowManager* om = app.getOutputManager(); om && om->getOutputCount() > 0) {
-            ImGui::SameLine();
-            if (ImGui::Button("OUT")) m_openOutputManager = !m_openOutputManager;
-        }
+        ImGui::SameLine();
+        if (ImGui::Button("OUT")) m_openOutputManager = !m_openOutputManager;
+        ImGui::SameLine();
+        const bool ioHi = m_openAudioVideoIO || (app.getAudioCapture() && app.getAudioCapture()->isLoopbackCapturing());
+        if (ioHi) ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.18f, 0.52f, 0.30f, 1.0f));
+        if (ImGui::Button("I/O")) m_openAudioVideoIO = !m_openAudioVideoIO;
+        if (ioHi) ImGui::PopStyleColor();
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("Audio & Video I/O Manager (Shift+I)");
     }
 
     ImGui::EndMenuBar();

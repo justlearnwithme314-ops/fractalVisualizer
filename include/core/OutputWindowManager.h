@@ -45,6 +45,8 @@ struct OutputScreenConfig {
     bool flipX = false;
     bool flipY = false;
     bool testGrid = false;
+    bool muted = false;
+    bool followMaster = false;
 };
 
 class OutputWindowManager {
@@ -78,7 +80,9 @@ public:
     std::vector<std::string> getRequiredExtraScenes(const std::string& currentSceneName) const;
 
     void renderAll(GLFWwindow* mainWindow, uint32_t mainOutputTex,
-                   const std::function<uint32_t(const std::string&)>& sceneTexLookup);
+                   const std::function<uint32_t(const std::string&)>& sceneTexLookup,
+                   float masterDimmer = 1.0f, bool masterBlackout = false,
+                   bool masterStrobeFlash = false);
 
     nlohmann::json toJSON() const;
     void fromJSON(const nlohmann::json& j, GLFWwindow* mainWindow);

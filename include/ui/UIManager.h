@@ -23,6 +23,7 @@ class TemplatesWindow;
 class ShowControlPanel;
 class PresetsPanel;
 class OutputManagerPanel;
+class AudioVideoIOPanel;
 
 class UIManager {
 public:
@@ -76,6 +77,7 @@ private:
     std::unique_ptr<ShowControlPanel> m_showControlPanel;
     std::unique_ptr<PresetsPanel> m_presetsPanel;
     std::unique_ptr<OutputManagerPanel> m_outputManagerPanel;
+    std::unique_ptr<AudioVideoIOPanel> m_audioVideoIOPanel;
 
     Module* m_selected = nullptr;
 
@@ -85,6 +87,7 @@ private:
     bool m_openShowControl = false;
     bool m_openPresetsPanel = false;
     bool m_openOutputManager = false;
+    bool m_openAudioVideoIO = false;
     bool m_showTemplates = false;
     bool m_showShortcuts = false;
     bool m_showAbout = false;

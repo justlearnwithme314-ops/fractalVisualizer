@@ -157,6 +157,7 @@ public:
 
     // Audio
     bool selectAudioDevice(int deviceIndex);
+    bool selectSystemAudio(const std::string& endpointId = "");
 
     // UI
     bool isUIVisible() const { return m_uiVisible; }

@@ -164,9 +164,13 @@ bool Application::initialize(int argc, char* argv[]) {
     // Audio: optional - visuals still run without it
     if (m_config.audio && m_audioCapture->initialize()) {
         if (!m_audioCapture->startCapture(-1)) {
-            // Default device failed: try any input
+            // Default mic/line-in failed: try any PortAudio input
             for (const auto& dev : m_audioCapture->getDeviceList()) {
                 if (m_audioCapture->startCapture(dev.index)) break;
+            }
+            // Fall back to Windows WASAPI system audio loopback if no mic opened
+            if (!m_audioCapture->isCapturing() && AudioCapture::isSystemLoopbackSupported()) {
+                m_audioCapture->startSystemLoopback("");
             }
         }
         if (!m_audioCapture->isCapturing()) std::cerr << "[App] No audio input could be opened" << std::endl;
@@ -427,6 +431,14 @@ void Application::run() {
         }
 
         // 1. Render current scene (plus previous scene during transition, and extra projector scenes)
+        float masterDimmer = m_showControl ? m_showControl->master().dimmer : 1.0f;
+        bool masterBlackout = m_showControl && m_showControl->master().blackout;
+        bool masterStrobeFlash = false;
+        if (m_showControl && m_showControl->master().strobe) {
+            m_strobeAccum += rawDt * std::max(1.0f, m_showControl->master().strobeHz);
+            masterStrobeFlash = std::fmod(m_strobeAccum, 1.0f) < 0.5f;
+        }
+
         if (m_currentScene) {
             RenderContext ctx;
             ctx.transportSeconds = m_transport ? static_cast<float>(m_transport->getSeconds()) : 0.0f;
@@ -449,18 +461,11 @@ void Application::run() {
             // Master post-process & transitions
             bool freeze = m_showControl && m_showControl->master().freeze;
             if (!freeze || m_frozenOutputTex == 0) {
-                float dimmer = m_showControl ? m_showControl->master().dimmer : 1.0f;
-                bool blackout = m_showControl && m_showControl->master().blackout;
-                bool strobeFlash = false;
-                if (m_showControl && m_showControl->master().strobe) {
-                    m_strobeAccum += rawDt * std::max(1.0f, m_showControl->master().strobeHz);
-                    strobeFlash = std::fmod(m_strobeAccum, 1.0f) < 0.5f;
-                }
                 uint32_t currTex = m_currentScene->getOutputTexture();
                 uint32_t prevTex = (m_prevScene && m_transitionProgress < 1.0f) ? m_prevScene->getOutputTexture() : 0;
                 m_finalOutputTex = m_renderer->composeFinalOutput(
                     currTex, prevTex, m_transitionProgress, m_transitionType,
-                    dimmer, blackout, strobeFlash, m_config.renderWidth, m_config.renderHeight);
+                    masterDimmer, masterBlackout, masterStrobeFlash, m_config.renderWidth, m_config.renderHeight);
                 m_frozenOutputTex = m_finalOutputTex;
             } else {
                 m_finalOutputTex = m_frozenOutputTex;
@@ -484,7 +489,8 @@ void Application::run() {
                 [this](const std::string& name) -> uint32_t {
                     Scene* s = findScene(name);
                     return s ? s->getOutputTexture() : 0;
-                });
+                },
+                masterDimmer, masterBlackout, masterStrobeFlash);
         }
 
         // 3. Visual output fills the main window, UI is drawn on top
@@ -1403,6 +1409,16 @@ bool Application::selectAudioDevice(int deviceIndex) {
     if (!m_audioCapture || !m_audioCapture->isAvailable()) return false;
     bool ok = m_audioCapture->startCapture(deviceIndex);
     if (!ok && m_uiManager) m_uiManager->showMessage("Audio", "Could not open that audio device.");
+    return ok;
+}
+
+bool Application::selectSystemAudio(const std::string& endpointId) {
+    if (!m_audioCapture || !AudioCapture::isSystemLoopbackSupported()) {
+        if (m_uiManager) m_uiManager->showMessage("Audio", "System audio loopback is only supported on Windows (WASAPI).");
+        return false;
+    }
+    bool ok = m_audioCapture->startSystemLoopback(endpointId);
+    if (!ok && m_uiManager) m_uiManager->showMessage("Audio", "Could not open WASAPI system loopback on that playback device.");
     return ok;
 }
 

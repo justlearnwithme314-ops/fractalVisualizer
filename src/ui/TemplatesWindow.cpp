@@ -88,6 +88,7 @@ void TemplatesWindow::renderShortcuts(bool& open) {
         {"Shift + K", "Toggle Show Control (MIDI / Serial / Bindings)"},
         {"Shift + B", "Toggle Scenes & Hot-Load Presets"},
         {"Shift + O", "Toggle Screens & Projectors Output Manager"},
+        {"Shift + I", "Toggle Audio & Video I/O Manager (incl. System Audio)"},
         {"1 - 9", "Switch to Scene 1..9 (with transition)"},
         {"[ / ] or PgUp / PgDn", "Previous / Next scene"},
         {"F1 - F10", "Hot-load Quick Preset Slot 1..10"},
