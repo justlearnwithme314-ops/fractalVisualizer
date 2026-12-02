@@ -89,3 +89,4 @@ build\Release\Fractal.exe --no-audio --frames 3 --screenshot preview.png
 build\Release\Fractal.exe --no-audio --render out.mp4 --duration 2 --fps 30
 build\Release\Fractal.exe --no-audio --frame 0.0,0.5,1.0 --out-dir frames
 ```
+# fractalVisualizer
