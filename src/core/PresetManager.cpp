@@ -51,13 +51,21 @@ void PresetManager::rescanDiskPresets() {
         if (std::find(seen.begin(), seen.end(), canon) != seen.end()) continue;
         seen.push_back(canon);
 
-        for (auto it = fs::directory_iterator(dp, ec); !ec && it != fs::directory_iterator(); it.increment(ec)) {
+        for (auto it = fs::recursive_directory_iterator(dp, fs::directory_options::skip_permission_denied, ec);
+             !ec && it != fs::recursive_directory_iterator(); it.increment(ec)) {
             if (!it->is_regular_file(ec)) continue;
             std::string ext = it->path().extension().u8string();
             std::transform(ext.begin(), ext.end(), ext.begin(), [](unsigned char c) { return char(std::tolower(c)); });
             if (ext == ".fractal" || ext == ".json") {
                 DiskPresetEntry e;
-                e.name = it->path().stem().u8string();
+                std::error_code relEc;
+                fs::path rel = fs::relative(it->path(), dp, relEc);
+                if (!relEc && !rel.empty()) {
+                    rel.replace_extension("");
+                    e.name = rel.generic_u8string();
+                } else {
+                    e.name = it->path().stem().u8string();
+                }
                 e.path = it->path().u8string();
                 e.mtime = fileMtime(e.path);
                 m_diskPresets.push_back(std::move(e));

@@ -94,16 +94,25 @@ void OutputManagerPanel::render(Application& app, bool& open) {
             }
 
             // Source routing
+            if (!c.slices.empty()) {
+                ImGui::TextColored(ImVec4(1.0f, 0.78f, 0.28f, 1.0f),
+                                   "Multi-slice mode active (overrides single-quad Source/Warp)");
+            }
             std::string srcLabel = c.sourceScene.empty() ? "Main Master Output" : ("Scene: " + c.sourceScene);
             if (ImGui::BeginCombo("Source", srcLabel.c_str())) {
                 if (ImGui::Selectable("Main Master Output", c.sourceScene.empty())) c.sourceScene.clear();
                 for (int s = 0; s < app.getSceneCount(); s++) {
-                    const std::string& sn = app.getScene(s)->getName();
-                    if (ImGui::Selectable(("Scene: " + sn).c_str(), c.sourceScene == sn)) c.sourceScene = sn;
+                    if (const Scene* sc = app.getScene(s)) {
+                        const std::string& sn = sc->getName();
+                        if (ImGui::Selectable(("Scene: " + sn).c_str(), c.sourceScene == sn)) c.sourceScene = sn;
+                    }
                 }
                 ImGui::EndCombo();
             }
 
+            if (ImGui::SliderFloat("Render Scale", &c.renderScale, 0.25f, 1.0f, "%.2f")) {
+                c.renderScale = std::clamp(c.renderScale, 0.25f, 1.0f);
+            }
             ImGui::SliderFloat("Brightness", &c.brightness, 0.0f, 1.5f, "%.2f");
             ImGui::Checkbox("Mute", &c.muted); ImGui::SameLine();
             ImGui::Checkbox("Follow Master (BLK/Dim/Strobe)", &c.followMaster);
@@ -141,6 +150,137 @@ void OutputManagerPanel::render(Application& app, bool& open) {
                 ImGui::SliderFloat("Top", &c.edgeBlend[2], 0.0f, 0.45f);
                 ImGui::SliderFloat("Bottom", &c.edgeBlend[3], 0.0f, 0.45f);
                 ImGui::SliderFloat("Gamma", &c.edgeGamma, 0.8f, 3.5f);
+                ImGui::TreePop();
+            }
+
+            if (ImGui::TreeNode("Multi-Slice Projection Mapping")) {
+                if (ImGui::Button("+ Add Slice")) {
+                    OutputSlice sl;
+                    sl.name = "Slice " + std::to_string(c.slices.size() + 1);
+                    c.slices.push_back(std::move(sl));
+                }
+                if (!c.slices.empty()) {
+                    ImGui::SameLine();
+                    ImGui::TextColored(ImVec4(1.0f, 0.78f, 0.28f, 1.0f),
+                                       "Multi-slice mode active (overrides single-quad Source/Warp)");
+                }
+
+                int removeSliceIdx = -1;
+                for (size_t si = 0; si < c.slices.size(); si++) {
+                    OutputSlice& sl = c.slices[si];
+                    ImGui::PushID(static_cast<int>(si));
+                    ImGui::Separator();
+                    ImGui::Checkbox("##slice_en", &sl.enabled);
+                    ImGui::SameLine();
+                    char sbuf[64];
+                    std::snprintf(sbuf, sizeof(sbuf), "%s", sl.name.c_str());
+                    ImGui::SetNextItemWidth(150.0f);
+                    if (ImGui::InputText("##slice_name", sbuf, sizeof(sbuf))) sl.name = sbuf;
+                    ImGui::SameLine();
+                    if (ImGui::Button("Remove")) removeSliceIdx = static_cast<int>(si);
+
+                    if (ImGui::TreeNodeEx("Slice Controls###slice_ctrl", ImGuiTreeNodeFlags_DefaultOpen)) {
+                        std::string slSrcLabel = sl.sourceScene.empty() ? "Main Master Output" : ("Scene: " + sl.sourceScene);
+                        if (ImGui::BeginCombo("Source", slSrcLabel.c_str())) {
+                            if (ImGui::Selectable("Main Master Output", sl.sourceScene.empty())) sl.sourceScene.clear();
+                            for (int s = 0; s < app.getSceneCount(); s++) {
+                                if (const Scene* sc = app.getScene(s)) {
+                                    const std::string& sn = sc->getName();
+                                    if (ImGui::Selectable(("Scene: " + sn).c_str(), sl.sourceScene == sn)) sl.sourceScene = sn;
+                                }
+                            }
+                            ImGui::EndCombo();
+                        }
+
+                        ImGui::SliderFloat("Brightness", &sl.brightness, 0.0f, 1.5f, "%.2f");
+                        ImGui::SliderFloat("Opacity", &sl.opacity, 0.0f, 1.0f, "%.2f");
+                        ImGui::Checkbox("Follow Master", &sl.followMaster);
+                        ImGui::SameLine();
+                        ImGui::Checkbox("Flip X", &sl.flipX);
+                        ImGui::SameLine();
+                        ImGui::Checkbox("Flip Y", &sl.flipY);
+
+                        if (ImGui::TreeNode("Crop")) {
+                            ImGui::SliderFloat("Left X0", &sl.crop[0], 0.0f, 0.95f);
+                            ImGui::SliderFloat("Right X1", &sl.crop[2], 0.05f, 1.0f);
+                            ImGui::SliderFloat("Bottom Y0", &sl.crop[1], 0.0f, 0.95f);
+                            ImGui::SliderFloat("Top Y1", &sl.crop[3], 0.05f, 1.0f);
+                            if (ImGui::Button("Reset Crop")) {
+                                sl.crop[0] = 0.0f; sl.crop[1] = 0.0f;
+                                sl.crop[2] = 1.0f; sl.crop[3] = 1.0f;
+                            }
+                            ImGui::TreePop();
+                        }
+
+                        if (ImGui::TreeNode("4-Corner Warp")) {
+                            ImGui::DragFloat2("Top Left", &sl.corners[0], 0.002f, -0.5f, 1.5f);
+                            ImGui::DragFloat2("Top Right", &sl.corners[2], 0.002f, -0.5f, 1.5f);
+                            ImGui::DragFloat2("Bottom Right", &sl.corners[4], 0.002f, -0.5f, 1.5f);
+                            ImGui::DragFloat2("Bottom Left", &sl.corners[6], 0.002f, -0.5f, 1.5f);
+                            if (ImGui::Button("Reset Warp")) {
+                                sl.corners[0] = 0.0f; sl.corners[1] = 1.0f;
+                                sl.corners[2] = 1.0f; sl.corners[3] = 1.0f;
+                                sl.corners[4] = 1.0f; sl.corners[5] = 0.0f;
+                                sl.corners[6] = 0.0f; sl.corners[7] = 0.0f;
+                            }
+                            ImGui::TreePop();
+                        }
+
+                        if (ImGui::TreeNode("Edge Blend")) {
+                            ImGui::SliderFloat("Left", &sl.edgeBlend[0], 0.0f, 0.45f);
+                            ImGui::SliderFloat("Right", &sl.edgeBlend[1], 0.0f, 0.45f);
+                            ImGui::SliderFloat("Top", &sl.edgeBlend[2], 0.0f, 0.45f);
+                            ImGui::SliderFloat("Bottom", &sl.edgeBlend[3], 0.0f, 0.45f);
+                            ImGui::SliderFloat("Gamma", &sl.edgeGamma, 0.8f, 3.5f);
+                            ImGui::TreePop();
+                        }
+
+                        ImGui::TreePop();
+                    }
+                    ImGui::PopID();
+                }
+                if (removeSliceIdx >= 0 && removeSliceIdx < static_cast<int>(c.slices.size())) {
+                    c.slices.erase(c.slices.begin() + removeSliceIdx);
+                }
+                ImGui::TreePop();
+            }
+
+            if (ImGui::TreeNode("Blackout Masks (Block DJ / Walls)")) {
+                if (ImGui::Button("+ Add Blackout Mask")) {
+                    OutputMask mk;
+                    mk.name = "Mask " + std::to_string(c.masks.size() + 1);
+                    c.masks.push_back(std::move(mk));
+                }
+
+                int removeMaskIdx = -1;
+                for (size_t mi = 0; mi < c.masks.size(); mi++) {
+                    OutputMask& mk = c.masks[mi];
+                    ImGui::PushID(static_cast<int>(mi));
+                    ImGui::Separator();
+                    ImGui::Checkbox("##mask_en", &mk.enabled);
+                    ImGui::SameLine();
+                    char mbuf[64];
+                    std::snprintf(mbuf, sizeof(mbuf), "%s", mk.name.c_str());
+                    ImGui::SetNextItemWidth(150.0f);
+                    if (ImGui::InputText("##mask_name", mbuf, sizeof(mbuf))) mk.name = mbuf;
+                    ImGui::SameLine();
+                    if (ImGui::Button("Remove")) removeMaskIdx = static_cast<int>(mi);
+
+                    ImGui::DragFloat2("Top Left", &mk.corners[0], 0.002f, -0.5f, 1.5f);
+                    ImGui::DragFloat2("Top Right", &mk.corners[2], 0.002f, -0.5f, 1.5f);
+                    ImGui::DragFloat2("Bottom Right", &mk.corners[4], 0.002f, -0.5f, 1.5f);
+                    ImGui::DragFloat2("Bottom Left", &mk.corners[6], 0.002f, -0.5f, 1.5f);
+                    if (ImGui::Button("Reset")) {
+                        mk.corners[0] = 0.35f; mk.corners[1] = 0.65f;
+                        mk.corners[2] = 0.65f; mk.corners[3] = 0.65f;
+                        mk.corners[4] = 0.65f; mk.corners[5] = 0.35f;
+                        mk.corners[6] = 0.35f; mk.corners[7] = 0.35f;
+                    }
+                    ImGui::PopID();
+                }
+                if (removeMaskIdx >= 0 && removeMaskIdx < static_cast<int>(c.masks.size())) {
+                    c.masks.erase(c.masks.begin() + removeMaskIdx);
+                }
                 ImGui::TreePop();
             }
         }

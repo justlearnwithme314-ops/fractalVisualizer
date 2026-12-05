@@ -1,0 +1,159 @@
+{
+  "format": "Fractal",
+  "version": 2,
+  "currentScene": 0,
+  "transitionType": 0,
+  "transitionDuration": 0.2,
+  "settings": {
+    "renderWidth": 1280,
+    "renderHeight": 720,
+    "audioGain": 1.0,
+    "audioSmoothing": 0.4,
+    "audioRange": 70.0,
+    "autoGain": true,
+    "autoGainTarget": 0.55,
+    "autoBpmSync": true,
+    "bpm": 130.0
+  },
+  "performance": {
+    "funcGens": [
+      { "name": "Strobe Sweep X", "expr": "0.5 + 0.42 * sin(t * 1.4 + bass * 0.7)", "minOut": 0.0, "maxOut": 1.0, "clamp01": true },
+      { "name": "Bass Pulse", "expr": "clamp(bass * 1.4 - 0.15, 0, 1) ^ 2", "minOut": 0.0, "maxOut": 1.0, "clamp01": true },
+      { "name": "Treble Spin", "expr": "fract(t * (0.2 + treble * 1.8))", "minOut": 0.0, "maxOut": 1.0, "clamp01": true },
+      { "name": "Strobe Sweep Y", "expr": "0.5 + 0.42 * cos(t * 2.0 + mid * 0.6)", "minOut": 0.0, "maxOut": 1.0, "clamp01": true }
+    ]
+  },
+  "scenes": [
+    {
+      "name": "Prism Strobe Matrix Projector",
+      "enabled": true,
+      "modules": [
+        {
+          "type": "BeamStrobe",
+          "name": "Moving Spots",
+          "bypassed": false,
+          "powered": true,
+          "pos": [80.0, 120.0],
+          "params": {
+            "Pattern": 0,
+            "Count": 6,
+            "Spot Size": 0.075,
+            "Hardness": 0.92,
+            "Move X": 0.5,
+            "Move Y": 0.5,
+            "Spread": 0.85,
+            "Speed": 1.7,
+            "Rotation": 0.0,
+            "Strobe Hz": 0.0,
+            "Duty Cycle": 0.32,
+            "Hue": 0.55,
+            "Saturation": 0.75,
+            "White Core": 0.95
+          },
+          "links": {
+            "Move X": { "source": 56, "min": 0.25, "max": 0.75, "speed": 1.0, "smoothing": 0.15 },
+            "Move Y": { "source": 59, "min": 0.25, "max": 0.75, "speed": 1.0, "smoothing": 0.15 },
+            "Spot Size": { "source": 2, "min": 0.05, "max": 0.15, "speed": 1.0, "smoothing": 0.2 }
+          }
+        },
+        {
+          "type": "BeamStrobe",
+          "name": "Random Strobe",
+          "bypassed": false,
+          "powered": true,
+          "pos": [80.0, 360.0],
+          "params": {
+            "Pattern": 4,
+            "Count": 6,
+            "Spot Size": 0.09,
+            "Hardness": 0.92,
+            "Move X": 0.5,
+            "Move Y": 0.5,
+            "Spread": 0.9,
+            "Speed": 2.4,
+            "Rotation": 0.0,
+            "Strobe Hz": 10.0,
+            "Duty Cycle": 0.25,
+            "Hue": 0.1,
+            "Saturation": 0.25,
+            "White Core": 0.98
+          },
+          "links": {
+            "Strobe Hz": { "source": 16, "min": 4.0, "max": 18.0, "speed": 1.0, "smoothing": 0.2 }
+          }
+        },
+        {
+          "type": "Blend",
+          "name": "Blend",
+          "bypassed": false,
+          "powered": true,
+          "pos": [340.0, 220.0],
+          "params": {
+            "Mode": 1,
+            "Opacity": 0.9
+          }
+        },
+        {
+          "type": "Kaleidoscope",
+          "name": "Prism Matrix",
+          "bypassed": false,
+          "powered": true,
+          "pos": [580.0, 220.0],
+          "params": {
+            "Iterations": 4.0,
+            "Zoom": 1.0,
+            "Rotation": 0.0,
+            "Fill Edges": true
+          },
+          "links": {
+            "Rotation": { "source": 7, "min": -0.25, "max": 0.25, "speed": 0.12, "smoothing": 0.1 }
+          }
+        },
+        {
+          "type": "RadialBlur",
+          "name": "Beam Punch",
+          "bypassed": false,
+          "powered": true,
+          "pos": [820.0, 220.0],
+          "params": {
+            "Distance": 0.15,
+            "Density": 0.55
+          },
+          "links": {
+            "Distance": { "source": 2, "min": 0.08, "max": 0.3, "speed": 1.0, "smoothing": 0.2 }
+          }
+        },
+        {
+          "type": "Bloom",
+          "name": "Bloom",
+          "bypassed": false,
+          "powered": true,
+          "pos": [1080.0, 220.0],
+          "params": {
+            "Threshold": 0.25,
+            "Knee": 0.2,
+            "Intensity": 2.0,
+            "Radius": 4.8,
+            "Tint": [1.0, 1.0, 1.0, 1.0]
+          }
+        },
+        {
+          "type": "Output",
+          "name": "Output",
+          "bypassed": false,
+          "powered": true,
+          "pos": [1340.0, 220.0],
+          "params": {}
+        }
+      ],
+      "connections": [
+        { "source": 0, "target": 2, "input": 0 },
+        { "source": 1, "target": 2, "input": 1 },
+        { "source": 2, "target": 3, "input": 0 },
+        { "source": 3, "target": 4, "input": 0 },
+        { "source": 4, "target": 5, "input": 0 },
+        { "source": 5, "target": 6, "input": 0 }
+      ]
+    }
+  ]
+}

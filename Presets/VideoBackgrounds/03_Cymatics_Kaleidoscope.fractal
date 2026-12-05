@@ -1,0 +1,100 @@
+{
+  "format": "Fractal",
+  "version": 2,
+  "currentScene": 0,
+  "transitionType": 1,
+  "transitionDuration": 0.6,
+  "settings": {
+    "renderWidth": 1280,
+    "renderHeight": 720,
+    "audioGain": 1.0,
+    "audioSmoothing": 0.55,
+    "audioRange": 70.0,
+    "autoGain": true,
+    "autoGainTarget": 0.55,
+    "autoBpmSync": true,
+    "bpm": 124.0
+  },
+  "performance": {
+    "funcGens": [
+      { "name": "Hue Cycle", "expr": "fract(t * 0.05 + mid * 0.15)", "minOut": 0.0, "maxOut": 1.0, "clamp01": true },
+      { "name": "Bass Pulse", "expr": "clamp(bass * 1.4 - 0.15, 0, 1) ^ 2", "minOut": 0.0, "maxOut": 1.0, "clamp01": true },
+      { "name": "Kaleido Sway", "expr": "0.5 + 0.48 * sin(t * 0.4 + treble * 0.6)", "minOut": 0.0, "maxOut": 1.0, "clamp01": true },
+      { "name": "Harmonic Wave", "expr": "0.5 + 0.35 * sin(t * 3.0) * cos(t * 1.5 + bass * 3.0)", "minOut": 0.0, "maxOut": 1.0, "clamp01": true }
+    ]
+  },
+  "scenes": [
+    {
+      "name": "Cymatics Kaleidoscope",
+      "enabled": true,
+      "modules": [
+        {
+          "type": "Cymatics",
+          "name": "Cymatics",
+          "bypassed": false,
+          "powered": true,
+          "pos": [100.0, 220.0],
+          "params": {
+            "Mode": 1,
+            "Mode N": 4.0,
+            "Mode M": 7.0,
+            "Frequency": 6.5,
+            "Phase Speed": 1.1,
+            "Sharpness": 2.0,
+            "Sources": 7,
+            "Hue": 0.55,
+            "Color Style": 1,
+            "Audio Drive": 0.85
+          },
+          "links": {
+            "Frequency": { "source": 2, "min": 4.0, "max": 11.0, "speed": 1.0, "smoothing": 0.2 },
+            "Hue": { "source": 56, "min": 0.0, "max": 1.0, "speed": 1.0, "smoothing": 0.1 }
+          }
+        },
+        {
+          "type": "Kaleidoscope",
+          "name": "Kaleidoscope",
+          "bypassed": false,
+          "powered": true,
+          "pos": [380.0, 220.0],
+          "params": {
+            "Iterations": 8.0,
+            "Zoom": 1.05,
+            "Rotation": 0.0,
+            "Fill Edges": true
+          },
+          "links": {
+            "Rotation": { "source": 58, "min": -0.5, "max": 0.5, "speed": 1.0, "smoothing": 0.25 }
+          }
+        },
+        {
+          "type": "Bloom",
+          "name": "Bloom",
+          "bypassed": false,
+          "powered": true,
+          "pos": [660.0, 220.0],
+          "params": {
+            "Threshold": 0.48,
+            "Knee": 0.25,
+            "Intensity": 1.2,
+            "Radius": 3.2,
+            "Tint": [1.0, 1.0, 1.0, 1.0]
+          }
+        },
+        {
+          "type": "Output",
+          "name": "Output",
+          "bypassed": false,
+          "powered": true,
+          "pos": [940.0, 220.0],
+          "params": {}
+        }
+      ],
+      "connections": [
+        { "source": 0, "target": 1, "input": 0 },
+        { "source": 1, "target": 2, "input": 0 },
+        { "source": 2, "target": 3, "input": 0 }
+      ]
+    }
+  ]
+}

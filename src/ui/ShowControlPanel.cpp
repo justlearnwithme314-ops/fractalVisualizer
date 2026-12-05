@@ -63,7 +63,12 @@ void ShowControlPanel::render(Application& app, bool& open) {
 
                 ImGui::SameLine();
                 ImGui::Button("HOLD STROBE", ImVec2(110, 30));
-                m.strobe = ImGui::IsItemActive();
+                static bool s_uiStrobeHeld = false;
+                bool activeNow = ImGui::IsItemActive();
+                if (activeNow != s_uiStrobeHeld) {
+                    s_uiStrobeHeld = activeNow;
+                    m.strobe = activeNow;
+                }
                 ImGui::SameLine();
                 ImGui::SetNextItemWidth(90);
                 ImGui::SliderFloat("Hz##strobe", &m.strobeHz, 1.0f, 30.0f, "%.0f Hz");

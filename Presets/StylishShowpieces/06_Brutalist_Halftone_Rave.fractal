@@ -1,0 +1,150 @@
+{
+  "format": "Fractal",
+  "version": 2,
+  "currentScene": 0,
+  "transitionType": 0,
+  "transitionDuration": 0.25,
+  "settings": {
+    "renderWidth": 1280,
+    "renderHeight": 720,
+    "audioGain": 1.0,
+    "audioSmoothing": 0.4,
+    "audioRange": 70.0,
+    "autoGain": true,
+    "autoGainTarget": 0.55,
+    "autoBpmSync": true,
+    "bpm": 134.0
+  },
+  "performance": {
+    "funcGens": [
+      { "name": "Rotation Sweep", "expr": "fract(t * 0.14 + treble * 0.35)", "minOut": 0.0, "maxOut": 1.0, "clamp01": true },
+      { "name": "Bass Pulse", "expr": "clamp(bass * 1.4 - 0.15, 0, 1) ^ 2", "minOut": 0.0, "maxOut": 1.0, "clamp01": true },
+      { "name": "Treble Spin", "expr": "fract(t * (0.2 + treble * 1.8))", "minOut": 0.0, "maxOut": 1.0, "clamp01": true },
+      { "name": "Harmonic Wave", "expr": "0.5 + 0.35 * sin(t * 3.0) * cos(t * 1.5 + bass * 3.0)", "minOut": 0.0, "maxOut": 1.0, "clamp01": true }
+    ]
+  },
+  "scenes": [
+    {
+      "name": "Brutalist Halftone Rave",
+      "enabled": true,
+      "modules": [
+        {
+          "type": "Cymatics",
+          "name": "Chladni Matrix",
+          "bypassed": false,
+          "powered": true,
+          "pos": [80.0, 120.0],
+          "params": {
+            "Mode": 0,
+            "Mode N": 5.0,
+            "Mode M": 8.0,
+            "Frequency": 7.0,
+            "Phase Speed": 1.2,
+            "Sharpness": 2.8,
+            "Sources": 5,
+            "Hue": 0.08,
+            "Color Style": 0,
+            "Audio Drive": 0.9
+          },
+          "links": {
+            "Frequency": { "source": 2, "min": 5.0, "max": 12.0, "speed": 1.0, "smoothing": 0.2 }
+          }
+        },
+        {
+          "type": "BeamStrobe",
+          "name": "Brutal Cross Beams",
+          "bypassed": false,
+          "powered": true,
+          "pos": [80.0, 360.0],
+          "params": {
+            "Pattern": 2,
+            "Count": 6,
+            "Spot Size": 0.03,
+            "Hardness": 0.9,
+            "Move X": 0.5,
+            "Move Y": 0.5,
+            "Spread": 0.85,
+            "Speed": 1.6,
+            "Rotation": 0.0,
+            "Strobe Hz": 0.0,
+            "Duty Cycle": 0.32,
+            "Hue": 0.05,
+            "Saturation": 0.2,
+            "White Core": 0.95
+          },
+          "links": {
+            "Rotation": { "source": 56, "min": -3.14, "max": 3.14, "speed": 1.0, "smoothing": 0.1 },
+            "Strobe Hz": { "source": 16, "min": 0.0, "max": 14.0, "speed": 1.0, "smoothing": 0.2 }
+          }
+        },
+        {
+          "type": "Blend",
+          "name": "Blend",
+          "bypassed": false,
+          "powered": true,
+          "pos": [360.0, 220.0],
+          "params": {
+            "Mode": 1,
+            "Opacity": 0.9
+          }
+        },
+        {
+          "type": "Dither",
+          "name": "Bayer Halftone",
+          "bypassed": false,
+          "powered": true,
+          "pos": [620.0, 220.0],
+          "params": {
+            "Mode": 1,
+            "Levels": 5.0,
+            "Scale": 3.0,
+            "Monochrome": true
+          }
+        },
+        {
+          "type": "ColorRamp",
+          "name": "Magma Grade",
+          "bypassed": false,
+          "powered": true,
+          "pos": [880.0, 220.0],
+          "params": {
+            "Preset": 3,
+            "Phase": 0.0,
+            "Reverse": false,
+            "Mix": 1.0
+          }
+        },
+        {
+          "type": "Bloom",
+          "name": "Bloom",
+          "bypassed": false,
+          "powered": true,
+          "pos": [1140.0, 220.0],
+          "params": {
+            "Threshold": 0.42,
+            "Knee": 0.25,
+            "Intensity": 1.25,
+            "Radius": 3.2,
+            "Tint": [1.0, 1.0, 1.0, 1.0]
+          }
+        },
+        {
+          "type": "Output",
+          "name": "Output",
+          "bypassed": false,
+          "powered": true,
+          "pos": [1400.0, 220.0],
+          "params": {}
+        }
+      ],
+      "connections": [
+        { "source": 0, "target": 2, "input": 0 },
+        { "source": 1, "target": 2, "input": 1 },
+        { "source": 2, "target": 3, "input": 0 },
+        { "source": 3, "target": 4, "input": 0 },
+        { "source": 4, "target": 5, "input": 0 },
+        { "source": 5, "target": 6, "input": 0 }
+      ]
+    }
+  ]
+}

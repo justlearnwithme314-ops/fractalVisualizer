@@ -11,6 +11,7 @@
 #include "core/Platform.h"
 #include "core/SelfTest.h"
 #include "core/Transport.h"
+#include "core/Expression.h"
 #include "core/MidiInput.h"
 #include "core/MidiOutput.h"
 #include "core/OscReceiver.h"
@@ -19,8 +20,14 @@
 #include "core/PresetManager.h"
 #include "core/OutputWindowManager.h"
 #include "core/UndoHistory.h"
+#include "core/StageEngine.h"
+#include "core/StageOverlay.h"
+#include "core/MidiFeedback.h"
+#include "core/LanBeatSync.h"
+#include "core/DmxPatcher.h"
 #include "audio/AudioCapture.h"
 #include "audio/AudioAnalyzer.h"
+#include "audio/AudioTrackPlayer.h"
 #include "video/VideoRecorder.h"
 #include "modules/Module.h"
 #include "modules/BasicModules.h"
@@ -34,6 +41,7 @@
 #include <fstream>
 #include <filesystem>
 #include <algorithm>
+#include <array>
 #include <cstdlib>
 #include <functional>
 #include <sstream>
@@ -42,6 +50,8 @@ namespace fs = std::filesystem;
 using json = nlohmann::json;
 
 namespace Fractal {
+
+static fs::path settingsFile();
 
 Application& Application::getInstance() {
     static Application instance;
@@ -126,6 +136,12 @@ bool Application::initialize(int argc, char* argv[]) {
     m_outputManager = std::make_unique<OutputWindowManager>();
     m_videoRecorder = std::make_unique<VideoRecorder>();
     m_undoHistory = std::make_unique<UndoHistory>();
+    m_stageEngine = std::make_unique<StageEngine>();
+    m_stageOverlay = std::make_unique<StageOverlay>();
+    m_midiFeedback = std::make_unique<MidiFeedback>();
+    m_lanBeatSync = std::make_unique<LanBeatSync>();
+    m_dmxPatcher = std::make_unique<DmxPatcher>();
+    m_audioTrackPlayer = std::make_unique<AudioTrackPlayer>();
 
     if (!m_window->create(m_config.title, m_config.windowWidth, m_config.windowHeight)) {
         std::cerr << "[App] Failed to create window" << std::endl;
@@ -150,6 +166,23 @@ bool Application::initialize(int argc, char* argv[]) {
                 e.typeId = "ISF";
                 e.path = path;
                 addModule(e, m_uiManager->getSelectedModule());
+            } else if (endsWith(path, ".milk") || endsWith(path, ".MILK")) {
+                Module* sel = m_uiManager ? m_uiManager->getSelectedModule() : nullptr;
+                Module* target = (sel && sel->getTypeName() == "MilkWarp") ? sel : nullptr;
+                if (!target) {
+                    ModuleRegistryEntry e;
+                    e.typeId = "MilkWarp";
+                    e.name = "MilkWarp";
+                    target = addModule(e, sel);
+                }
+                if (target) {
+                    if (auto* p = target->getParameter("Milk Preset")) {
+                        p->stringValue = path;
+                    }
+                    if (auto* rel = target->getParameter("Reload")) {
+                        rel->eventTriggered = true;
+                    }
+                }
             } else if (StreamModule::isAvailable()) {
                 addStreamModule(path, nullptr);   // try it as a video file
             }
@@ -176,6 +209,7 @@ bool Application::initialize(int argc, char* argv[]) {
         if (!m_audioCapture->isCapturing()) std::cerr << "[App] No audio input could be opened" << std::endl;
     }
     m_audioAnalyzer->initialize(m_audioCapture.get());
+    m_audioAnalyzer->setTrackPlayer(m_audioTrackPlayer.get());
 
     rescanModules();
 
@@ -185,6 +219,16 @@ bool Application::initialize(int argc, char* argv[]) {
         createNewScene("Scene 0", true);
         markSaved();
         if (m_undoHistory) m_undoHistory->push("Initial Project", buildProjectJSON("").dump());
+    }
+
+    // Detect leftover autosave from an unclean shutdown (skip during headless CLI runs)
+    if (m_config.exitAfterFrames == 0 && !m_config.testModules && m_config.validatePath.empty() &&
+        m_config.renderOutPath.empty() && m_config.frameTimesArg.empty()) {
+        fs::path ap = settingsFile().parent_path() / "autosave.fractal";
+        std::error_code ec;
+        if (fs::exists(ap, ec) && fs::file_size(ap, ec) > 0) {
+            m_autosaveFoundPath = ap.u8string();
+        }
     }
 
     if (m_config.fullscreen) m_window->setFullscreen(true);
@@ -199,6 +243,10 @@ void Application::shutdown() {
     std::cout << "[App] Shutting down..." << std::endl;
 
     if (m_videoRecorder) m_videoRecorder->stop();
+    if (m_audioTrackPlayer) m_audioTrackPlayer->unload();
+    if (m_lanBeatSync) m_lanBeatSync->stop();
+    if (m_dmxPatcher) m_dmxPatcher->sendBlackoutPacket();
+    if (m_stageOverlay) m_stageOverlay->shutdown();
     if (m_outputManager && m_window) m_outputManager->closeAll(m_window->getHandle());
     if (m_serialManager) m_serialManager->disconnect();
     if (m_oscReceiver) m_oscReceiver->stop();
@@ -216,6 +264,11 @@ void Application::shutdown() {
     TextureManager::getInstance().releaseAll();
     m_renderer->shutdown();
     m_window->destroy();
+
+    if (m_quitConfirmed) {
+        std::error_code ec;
+        fs::remove(settingsFile().parent_path() / "autosave.fractal", ec);
+    }
 
     m_initialized = false;
 }
@@ -249,11 +302,44 @@ AudioFrame Application::buildLiveAudioFrame() const {
     frame.mouseX = m_mouseX;
     frame.mouseY = m_mouseY;
     for (int i = 0; i < 6; i++) frame.gamepadAxes[i] = m_gamepadAxes[i];
+    for (int i = 0; i < 4; i++) frame.funcGen[i] = m_performance.funcGens[i].output;
     if (m_oscReceiver) {
         OscReceiver* osc = m_oscReceiver.get();
         frame.oscLookup = [osc](const std::string& addr) { return osc->getValue(addr); };
     }
     return frame;
+}
+
+void Application::evaluateMathFunctionGens() {
+    AudioFrame base = buildLiveAudioFrame();
+    for (int i = 0; i < 4; i++) {
+        auto& fg = m_performance.funcGens[i];
+        ExprContext ctx;
+        ctx.audio = &base;
+        ctx.lo = fg.minOut;
+        ctx.hi = fg.maxOut;
+        ctx.current = fg.rawOutput;
+        float raw = fg.rawOutput;
+        std::string err;
+        if (Expression::evaluate(fg.expression, ctx, raw, err)) {
+            fg.error.clear();
+            fg.rawOutput = raw;
+            float val = raw;
+            if (fg.clamp01) {
+                float span = fg.maxOut - fg.minOut;
+                if (std::fabs(span) > 1e-6f) {
+                    val = (raw - fg.minOut) / span;
+                }
+                val = std::clamp(val, 0.0f, 1.0f);
+            }
+            fg.output = val;
+        } else {
+            fg.error = err;
+        }
+        fg.history[fg.historyHead] = fg.output;
+        fg.historyHead = (fg.historyHead + 1) % MathFunctionGen::kHistorySize;
+        base.funcGen[i] = fg.output;
+    }
 }
 
 void Application::executeControlAction(int actionInt, const std::string& targetName, int targetIndex, bool pressed, bool isEdge) {
@@ -362,6 +448,14 @@ void Application::processMidiAndGamepad(float dt) {
                 }
             }
 
+            // Deck Crossfader MIDI CC
+            if (m_stageEngine && ev.type == MidiEvent::Type::CC) {
+                int& xfCC = m_stageEngine->deck().crossfaderMidiCC;
+                if (xfCC >= 0 && ev.number == xfCC && !m_stageEngine->deck().autoFading) {
+                    m_stageEngine->deck().crossfader = std::clamp(float(ev.value) / 127.0f, 0.0f, 1.0f);
+                }
+            }
+
             // Check Quick Preset MIDI triggers
             if (m_presetManager && pressed) {
                 for (int i = 0; i < PresetManager::kSlotCount; i++) {
@@ -369,9 +463,20 @@ void Application::processMidiAndGamepad(float dt) {
                     if (s.midiType == 0 || s.midiNumber != ev.number) continue;
                     if (s.midiChannel > 0 && s.midiChannel != ev.channel) continue;
                     if ((s.midiType == 1 && isNote) || (s.midiType == 2 && ev.type == MidiEvent::Type::CC)) {
-                        loadQuickPresetSlot(i);
+                        if (m_stageEngine) {
+                            QueuedAction qa{QueuedAction::PresetSlot, i, s.name.empty() ? ("Slot " + std::to_string(i + 1)) : s.name};
+                            m_stageEngine->queueOrExecute(qa, [this](const QueuedAction& a) { loadQuickPresetSlot(a.index); });
+                        } else {
+                            loadQuickPresetSlot(i);
+                        }
                     }
                 }
+            }
+        }
+        if (m_stageEngine) {
+            int learnedCC = -1;
+            if (m_midiInput->pollLearnedCC("deck_crossfader", learnedCC)) {
+                m_stageEngine->deck().crossfaderMidiCC = learnedCC;
             }
         }
     }
@@ -421,8 +526,53 @@ void Application::run() {
         if (m_oscReceiver) m_oscReceiver->poll();
         processMidiAndGamepad(rawDt);
         m_audioAnalyzer->update(rawDt);
+        evaluateMathFunctionGens();
+
+        // Sync transport from LAN Beat-Link or Auto-BPM detection
+        if (m_lanBeatSync && m_transport) {
+            m_lanBeatSync->update(rawDt, m_transport->getBpm(), m_transport->getBeats(), m_transport->isPlaying());
+            if (m_lanBeatSync->getMode() == LanSyncMode::Follower && m_lanBeatSync->hasRemoteClock()) {
+                m_transport->setBpm(m_lanBeatSync->remoteBpm());
+                if (m_lanBeatSync->remotePlaying() != m_transport->isPlaying()) {
+                    if (m_lanBeatSync->remotePlaying()) m_transport->play();
+                    else m_transport->pause();
+                }
+            } else if (m_audioAnalyzer && m_audioAnalyzer->isAutoBpmSync() && m_audioAnalyzer->getBpmConfidence() > 0.45f) {
+                float cur = m_transport->getBpm();
+                float det = m_audioAnalyzer->getDetectedBpm();
+                m_transport->setBpm(cur * 0.92f + det * 0.08f);
+            }
+        } else if (m_audioAnalyzer && m_transport && m_audioAnalyzer->isAutoBpmSync() && m_audioAnalyzer->getBpmConfidence() > 0.45f) {
+            float cur = m_transport->getBpm();
+            float det = m_audioAnalyzer->getDetectedBpm();
+            m_transport->setBpm(cur * 0.92f + det * 0.08f);
+        }
+
         AudioFrame liveFrame = buildLiveAudioFrame();
         if (m_serialManager) m_serialManager->update(rawDt, liveFrame);
+
+        if (m_stageEngine) {
+            m_stageEngine->updateAutoFade(rawDt);
+            int beatIdx = m_transport ? static_cast<int>(std::floor(m_transport->getBeats())) : 0;
+            int barIdx = m_transport ? m_transport->getBarIndex() : 1;
+            QueuedAction qa;
+            if (m_stageEngine->pollQuantizedTrigger(beatIdx, barIdx, qa)) {
+                if (qa.kind == QueuedAction::SceneSwitch) switchScene(qa.index);
+                else if (qa.kind == QueuedAction::PresetSlot) loadQuickPresetSlot(qa.index);
+                else if (qa.kind == QueuedAction::CueFire) fireCue(qa.index);
+            }
+            m_stageEngine->updateAutoPilot(
+                rawDt, getSceneCount(), getCurrentSceneIndex(), barIdx, liveFrame.onset,
+                [this](int idx) { Scene* s = getScene(idx); return s ? s->getName() : std::string(); },
+                [this](int idx) {
+                    if (m_stageEngine && m_stageEngine->deck().enabled) {
+                        m_stageEngine->deck().deckB = idx;
+                        m_stageEngine->startAutoFade(m_stageEngine->deck().crossfader > 0.5f ? 0.0f : 1.0f, m_transitionDuration);
+                    } else {
+                        switchScene(idx);
+                    }
+                });
+        }
 
         if (m_transitionProgress < 1.0f) {
             float dur = std::max(0.01f, m_transitionDuration);
@@ -430,11 +580,12 @@ void Application::run() {
             if (m_transitionProgress >= 1.0f) m_prevScene = nullptr;
         }
 
-        // 1. Render current scene (plus previous scene during transition, and extra projector scenes)
+        // 1. Render current scene (plus Deck A/B or transition previous scene, and extra projector scenes)
+        const bool globalPanic = m_stageEngine && m_stageEngine->isGlobalPanic();
         float masterDimmer = m_showControl ? m_showControl->master().dimmer : 1.0f;
-        bool masterBlackout = m_showControl && m_showControl->master().blackout;
+        bool masterBlackout = (m_showControl && m_showControl->master().blackout) || globalPanic;
         bool masterStrobeFlash = false;
-        if (m_showControl && m_showControl->master().strobe) {
+        if (!globalPanic && m_showControl && m_showControl->master().strobe) {
             m_strobeAccum += rawDt * std::max(1.0f, m_showControl->master().strobeHz);
             masterStrobeFlash = std::fmod(m_strobeAccum, 1.0f) < 0.5f;
         }
@@ -447,26 +598,49 @@ void Application::run() {
             ctx.imageMotionOut = &m_imageMotion;
             ctx.findScene = [this](const std::string& n) { return findScene(n); };
 
-            if (m_prevScene && m_prevScene != m_currentScene && m_transitionProgress < 1.0f) {
-                m_prevScene->render(m_renderer.get(), liveFrame, ctx);
+            const bool deckMode = m_stageEngine && m_stageEngine->deck().enabled && getSceneCount() > 1;
+            Scene* deckSceneA = deckMode ? getScene(std::clamp(m_stageEngine->deck().deckA, 0, getSceneCount() - 1)) : nullptr;
+            Scene* deckSceneB = deckMode ? getScene(std::clamp(m_stageEngine->deck().deckB, 0, getSceneCount() - 1)) : nullptr;
+
+            if (deckMode && deckSceneA && deckSceneB) {
+                deckSceneA->render(m_renderer.get(), liveFrame, ctx);
+                if (deckSceneB != deckSceneA) deckSceneB->render(m_renderer.get(), liveFrame, ctx);
+            } else {
+                if (m_prevScene && m_prevScene != m_currentScene && m_transitionProgress < 1.0f) {
+                    m_prevScene->render(m_renderer.get(), liveFrame, ctx);
+                }
+                m_currentScene->render(m_renderer.get(), liveFrame, ctx);
             }
-            m_currentScene->render(m_renderer.get(), liveFrame, ctx);
             if (m_outputManager) {
                 for (const auto& extraName : m_outputManager->getRequiredExtraScenes(m_currentScene->getName())) {
-                    if (Scene* ex = findScene(extraName)) ex->render(m_renderer.get(), liveFrame, ctx);
+                    Scene* ex = findScene(extraName);
+                    if (ex && ex != deckSceneA && ex != deckSceneB) ex->render(m_renderer.get(), liveFrame, ctx);
                 }
             }
             RenderTarget::unbind();
 
             // Master post-process & transitions
-            bool freeze = m_showControl && m_showControl->master().freeze;
-            if (!freeze || m_frozenOutputTex == 0) {
-                uint32_t currTex = m_currentScene->getOutputTexture();
-                uint32_t prevTex = (m_prevScene && m_transitionProgress < 1.0f) ? m_prevScene->getOutputTexture() : 0;
+            bool freeze = !globalPanic && m_showControl && m_showControl->master().freeze;
+            const bool needOverlay = m_stageOverlay && m_stageOverlay->config().enabled && !masterBlackout;
+            if (!freeze || m_frozenOutputTex == 0 || globalPanic) {
+                uint32_t currTex = 0, prevTex = 0;
+                float compT = m_transitionProgress;
+                if (deckMode && deckSceneA && deckSceneB) {
+                    prevTex = deckSceneA->getOutputTexture();
+                    currTex = deckSceneB->getOutputTexture();
+                    compT = std::clamp(m_stageEngine->deck().crossfader, 0.0f, 1.0f);
+                } else {
+                    currTex = m_currentScene->getOutputTexture();
+                    prevTex = (m_prevScene && m_transitionProgress < 1.0f) ? m_prevScene->getOutputTexture() : 0;
+                }
+                float effDimmer = needOverlay ? std::min(masterDimmer, 0.9995f) : masterDimmer;
                 m_finalOutputTex = m_renderer->composeFinalOutput(
-                    currTex, prevTex, m_transitionProgress, m_transitionType,
-                    masterDimmer, masterBlackout, masterStrobeFlash, m_config.renderWidth, m_config.renderHeight);
-                m_frozenOutputTex = m_finalOutputTex;
+                    currTex, prevTex, compT, m_transitionType,
+                    effDimmer, masterBlackout, masterStrobeFlash, m_config.renderWidth, m_config.renderHeight);
+                if (needOverlay && m_renderer->getFinalTarget()) {
+                    m_stageOverlay->renderOntoTarget(m_renderer.get(), m_renderer->getFinalTarget(), rawDt);
+                }
+                if (!globalPanic) m_frozenOutputTex = m_finalOutputTex;
             } else {
                 m_finalOutputTex = m_frozenOutputTex;
             }
@@ -490,7 +664,38 @@ void Application::run() {
                     Scene* s = findScene(name);
                     return s ? s->getOutputTexture() : 0;
                 },
-                masterDimmer, masterBlackout, masterStrobeFlash);
+                masterDimmer, masterBlackout, masterStrobeFlash, globalPanic);
+        }
+
+        // 2b. DMX512 Art-Net fixture patcher & MIDI Controller LED feedback
+        if (m_dmxPatcher) {
+            m_dmxPatcher->update(rawDt, liveFrame, masterDimmer, masterBlackout, masterStrobeFlash);
+        }
+        if (m_midiFeedback && m_midiOutput) {
+            std::array<bool, 10> slotOcc{};
+            if (m_presetManager) {
+                for (int i = 0; i < PresetManager::kSlotCount; i++) slotOcc[i] = m_presetManager->slot(i).occupied();
+            }
+            m_midiFeedback->sync(
+                m_midiOutput.get(),
+                getCurrentSceneIndex(), getSceneCount(), slotOcc,
+                m_showControl && m_showControl->master().blackout,
+                m_showControl && m_showControl->master().freeze,
+                m_showControl && m_showControl->master().strobe,
+                globalPanic,
+                m_stageEngine && m_stageEngine->autoPilot().enabled,
+                m_transport && m_transport->isPlaying());
+        }
+
+        // Periodic autosave for stage crash recovery
+        if (m_stageEngine && m_stageEngine->isAutosaveEnabled() && m_dirty && m_config.exitAfterFrames == 0) {
+            m_autosaveTimer += rawDt;
+            if (m_autosaveTimer >= m_stageEngine->getAutosaveIntervalSec()) {
+                m_autosaveTimer = 0.0f;
+                fs::path ap = settingsFile().parent_path() / "autosave.fractal";
+                std::ofstream af(ap, std::ios::binary | std::ios::trunc);
+                if (af) af << buildProjectJSON("").dump(2);
+            }
         }
 
         // 3. Visual output fills the main window, UI is drawn on top
@@ -588,26 +793,62 @@ void Application::handleKeyInput(int key, int action, int mods) {
 
     if (action != GLFW_PRESS) return;
 
-    // Quick Preset Slots: F1..F10 load, Shift+F1..F10 save
-    if (key >= GLFW_KEY_F1 && key <= GLFW_KEY_F10 && !ctrl && !alt) {
-        int slotIdx = key - GLFW_KEY_F1;
-        if (shift) saveQuickPresetSlot(slotIdx);
-        else loadQuickPresetSlot(slotIdx);
+    // Global Panic toggle: Shift+Backspace
+    if (key == GLFW_KEY_BACKSPACE && shift && !ctrl && !alt) {
+        if (m_stageEngine) m_stageEngine->setGlobalPanic(!m_stageEngine->isGlobalPanic());
         return;
     }
 
-    // Scene switching: 1..9, [ / ], PgUp / PgDn
+    // Quick Preset Slots: F1..F10 load (quantized), Shift+F1..F10 save
+    if (key >= GLFW_KEY_F1 && key <= GLFW_KEY_F10 && !ctrl && !alt) {
+        int slotIdx = key - GLFW_KEY_F1;
+        if (shift) {
+            saveQuickPresetSlot(slotIdx);
+        } else if (m_stageEngine) {
+            std::string nm = (m_presetManager && !m_presetManager->slot(slotIdx).name.empty())
+                ? m_presetManager->slot(slotIdx).name : ("F" + std::to_string(slotIdx + 1));
+            m_stageEngine->queueOrExecute({QueuedAction::PresetSlot, slotIdx, nm},
+                                          [this](const QueuedAction& a) { loadQuickPresetSlot(a.index); });
+        } else {
+            loadQuickPresetSlot(slotIdx);
+        }
+        return;
+    }
+
+    // Scene switching: 1..9, [ / ], PgUp / PgDn (quantized via StageEngine)
     if (key >= GLFW_KEY_1 && key <= GLFW_KEY_9 && !ctrl && !shift && !alt) {
         int idx = key - GLFW_KEY_1;
-        if (idx < getSceneCount()) switchScene(idx);
+        if (idx < getSceneCount()) {
+            if (m_stageEngine) {
+                std::string nm = getScene(idx) ? getScene(idx)->getName() : ("Scene " + std::to_string(idx + 1));
+                m_stageEngine->queueOrExecute({QueuedAction::SceneSwitch, idx, nm},
+                                              [this](const QueuedAction& a) { switchScene(a.index); });
+            } else {
+                switchScene(idx);
+            }
+        }
         return;
     }
     if ((key == GLFW_KEY_LEFT_BRACKET || key == GLFW_KEY_PAGE_UP) && !ctrl && !alt && getSceneCount() > 1) {
-        switchScene((getCurrentSceneIndex() + getSceneCount() - 1) % getSceneCount());
+        int idx = (getCurrentSceneIndex() + getSceneCount() - 1) % getSceneCount();
+        if (m_stageEngine) {
+            std::string nm = getScene(idx) ? getScene(idx)->getName() : "Prev Scene";
+            m_stageEngine->queueOrExecute({QueuedAction::SceneSwitch, idx, nm},
+                                          [this](const QueuedAction& a) { switchScene(a.index); });
+        } else {
+            switchScene(idx);
+        }
         return;
     }
     if ((key == GLFW_KEY_RIGHT_BRACKET || key == GLFW_KEY_PAGE_DOWN) && !ctrl && !alt && getSceneCount() > 1) {
-        switchScene((getCurrentSceneIndex() + 1) % getSceneCount());
+        int idx = (getCurrentSceneIndex() + 1) % getSceneCount();
+        if (m_stageEngine) {
+            std::string nm = getScene(idx) ? getScene(idx)->getName() : "Next Scene";
+            m_stageEngine->queueOrExecute({QueuedAction::SceneSwitch, idx, nm},
+                                          [this](const QueuedAction& a) { switchScene(a.index); });
+        } else {
+            switchScene(idx);
+        }
         return;
     }
 
@@ -858,6 +1099,16 @@ json Application::buildProjectJSON(const std::string& baseDir) const {
     if (m_audioAnalyzer) {
         app["audioSmoothing"] = m_audioAnalyzer->getSmoothing();
         app["audioRange"] = m_audioAnalyzer->getDynamicRange();
+        app["autoGain"] = m_audioAnalyzer->isAutoGain();
+        app["autoGainTarget"] = m_audioAnalyzer->getAutoGainTarget();
+        app["autoBpmSync"] = m_audioAnalyzer->isAutoBpmSync();
+        json eqArr = json::array();
+        for (int b = 0; b < 8; b++) {
+            const auto& eq = m_audioAnalyzer->getEqConfig(b);
+            eqArr.push_back({{"gain", eq.gain}, {"thr", eq.threshold}, {"atk", eq.attack},
+                             {"rel", eq.release}, {"mute", eq.mute}, {"solo", eq.solo}});
+        }
+        app["eq"] = eqArr;
     }
     if (m_transport) app["bpm"] = m_transport->getBpm();
     project["settings"] = app;
@@ -871,10 +1122,22 @@ json Application::buildProjectJSON(const std::string& baseDir) const {
     }
     perf["xy"] = json::array({m_performance.xyPad[0][0], m_performance.xyPad[0][1],
                               m_performance.xyPad[1][0], m_performance.xyPad[1][1]});
+    perf["funcGens"] = json::array();
+    for (int i = 0; i < 4; i++) {
+        const auto& fg = m_performance.funcGens[i];
+        perf["funcGens"].push_back({
+            {"name", fg.name}, {"expr", fg.expression},
+            {"minOut", fg.minOut}, {"maxOut", fg.maxOut}, {"clamp01", fg.clamp01}
+        });
+    }
     project["performance"] = perf;
     if (m_showControl) project["showControl"] = m_showControl->toJSON();
     if (m_presetManager) project["presets"] = m_presetManager->toJSON();
     if (m_outputManager) project["outputs"] = m_outputManager->toJSON();
+    if (m_stageEngine) project["stageEngine"] = m_stageEngine->toJSON();
+    if (m_stageOverlay) project["stageOverlay"] = m_stageOverlay->toJSON();
+    if (m_midiFeedback) project["midiFeedback"] = m_midiFeedback->toJSON();
+    if (m_dmxPatcher) project["dmxPatcher"] = m_dmxPatcher->toJSON();
     project["transitionType"] = m_transitionType;
     project["transitionDuration"] = m_transitionDuration;
 
@@ -951,6 +1214,25 @@ bool Application::loadProject(const std::string& path) {
         if (m_audioCapture && st.contains("audioGain")) m_audioCapture->setGain(st.value("audioGain", 1.0f));
         if (m_audioAnalyzer && st.contains("audioSmoothing")) m_audioAnalyzer->setSmoothing(st.value("audioSmoothing", 0.6f));
         if (m_audioAnalyzer && st.contains("audioRange")) m_audioAnalyzer->setDynamicRange(st.value("audioRange", 70.0f));
+        if (m_audioAnalyzer) {
+            m_audioAnalyzer->setAutoGain(st.value("autoGain", false));
+            m_audioAnalyzer->setAutoGainTarget(st.value("autoGainTarget", 0.55f));
+            m_audioAnalyzer->setAutoBpmSync(st.value("autoBpmSync", false));
+        }
+        if (m_audioAnalyzer && st.contains("eq") && st["eq"].is_array()) {
+            for (int b = 0; b < 8 && b < int(st["eq"].size()); b++) {
+                const auto& jeq = st["eq"][b];
+                auto& eq = m_audioAnalyzer->getEqConfig(b);
+                eq.gain = jeq.value("gain", 1.0f);
+                eq.threshold = jeq.value("thr", 0.0f);
+                eq.attack = jeq.value("atk", 0.0f);
+                eq.release = jeq.value("rel", 0.25f);
+                eq.mute = jeq.value("mute", false);
+                eq.solo = jeq.value("solo", false);
+            }
+        } else if (m_audioAnalyzer) {
+            m_audioAnalyzer->resetEq();
+        }
         if (m_transport && st.contains("bpm")) m_transport->setBpm(st.value("bpm", 120.0f));
     }
     if (project.contains("performance") && project["performance"].is_object()) {
@@ -969,12 +1251,27 @@ bool Application::loadProject(const std::string& path) {
             m_performance.xyPad[1][0] = pf["xy"][2].get<float>();
             m_performance.xyPad[1][1] = pf["xy"][3].get<float>();
         }
+        if (pf.contains("funcGens") && pf["funcGens"].is_array()) {
+            for (size_t i = 0; i < 4 && i < pf["funcGens"].size(); i++) {
+                const auto& jfg = pf["funcGens"][i];
+                auto& fg = m_performance.funcGens[i];
+                fg.name = jfg.value("name", fg.name);
+                fg.expression = jfg.value("expr", fg.expression);
+                fg.minOut = jfg.value("minOut", 0.0f);
+                fg.maxOut = jfg.value("maxOut", 1.0f);
+                fg.clamp01 = jfg.value("clamp01", true);
+            }
+        }
     }
     if (m_showControl && project.contains("showControl")) m_showControl->fromJSON(project["showControl"]);
     if (m_presetManager && project.contains("presets")) m_presetManager->fromJSON(project["presets"]);
     if (m_outputManager && project.contains("outputs")) {
         m_outputManager->fromJSON(project["outputs"], m_window ? m_window->getHandle() : nullptr);
     }
+    if (m_stageEngine && project.contains("stageEngine")) m_stageEngine->fromJSON(project["stageEngine"]);
+    if (m_stageOverlay && project.contains("stageOverlay")) m_stageOverlay->fromJSON(project["stageOverlay"]);
+    if (m_midiFeedback && project.contains("midiFeedback")) m_midiFeedback->fromJSON(project["midiFeedback"]);
+    if (m_dmxPatcher && project.contains("dmxPatcher")) m_dmxPatcher->fromJSON(project["dmxPatcher"]);
     m_transitionType = project.value("transitionType", 1);
     m_transitionDuration = project.value("transitionDuration", 0.6f);
 
@@ -1149,6 +1446,66 @@ bool Application::savePresetToDisk(const std::string& name) {
     return ok;
 }
 
+bool Application::fireCue(int cueIndex) {
+    if (!m_stageEngine) return false;
+    auto& cues = m_stageEngine->cues();
+    if (cueIndex < 0 || cueIndex >= int(cues.size())) return false;
+    const CueItem& cue = cues[cueIndex];
+    m_stageEngine->activeCueIndex() = cueIndex;
+
+    if (cue.presetSlot >= 0) loadQuickPresetSlot(cue.presetSlot);
+    if (!cue.sceneName.empty()) {
+        for (int i = 0; i < getSceneCount(); i++) {
+            if (getScene(i) && getScene(i)->getName() == cue.sceneName) {
+                m_transitionType = std::clamp(cue.transitionType, 0, 4);
+                m_transitionDuration = std::clamp(cue.transitionDur, 0.0f, 5.0f);
+                if (m_stageEngine->deck().enabled) {
+                    m_stageEngine->deck().deckB = i;
+                    m_stageEngine->startAutoFade(1.0f, std::max(0.05f, cue.transitionDur));
+                } else {
+                    switchScene(i, cue.transitionDur > 0.01f);
+                }
+                break;
+            }
+        }
+    }
+    if (cue.bpmOverride >= 20.0f && m_transport) m_transport->setBpm(cue.bpmOverride);
+    if (!cue.bannerText.empty() && m_stageOverlay) {
+        m_stageOverlay->config().bannerTitle = cue.bannerText;
+        m_stageOverlay->config().showBanner = true;
+        m_stageOverlay->config().enabled = true;
+    }
+    if (m_uiManager) m_uiManager->setStatusText("Fired cue: " + cue.name);
+    return true;
+}
+
+bool Application::fireNextCue() {
+    if (!m_stageEngine || m_stageEngine->cues().empty()) return false;
+    int next = (m_stageEngine->activeCueIndex() + 1) % int(m_stageEngine->cues().size());
+    return fireCue(next);
+}
+
+bool Application::hasAutosaveRecovery() const {
+    return !m_autosaveFoundPath.empty();
+}
+
+bool Application::recoverAutosave() {
+    if (m_autosaveFoundPath.empty()) return false;
+    std::string p = m_autosaveFoundPath;
+    m_autosaveFoundPath.clear();
+    bool ok = loadProject(p);
+    m_projectPath.clear(); // recovered buffer is unsaved until user saves
+    if (ok && m_uiManager) m_uiManager->setStatusText("Recovered autosave snapshot");
+    return ok;
+}
+
+void Application::discardAutosave() {
+    if (m_autosaveFoundPath.empty()) return;
+    std::error_code ec;
+    fs::remove(fs::u8path(m_autosaveFoundPath), ec);
+    m_autosaveFoundPath.clear();
+}
+
 bool Application::loadTemplate(int templateIndex) {
     if (m_uiManager) m_uiManager->clearSelection();
     m_currentScene = nullptr;
@@ -1283,6 +1640,7 @@ int Application::runOfflineRenderCLI() {
         m_renderer->beginFrame();
         m_transport->tick(dt);
         m_audioAnalyzer->update(dt);
+        evaluateMathFunctionGens();
         RenderContext ctx;
         ctx.transportSeconds = static_cast<float>(m_transport->getSeconds());
         ctx.transportPlaying = true;
@@ -1316,6 +1674,7 @@ int Application::runFrameExportCLI() {
         m_transport->seekSeconds(times[i]);
         m_renderer->beginFrame();
         m_audioAnalyzer->update(1.0f / 60.0f);
+        evaluateMathFunctionGens();
         RenderContext ctx;
         ctx.transportSeconds = static_cast<float>(m_transport->getSeconds());
         ctx.transportPlaying = true;

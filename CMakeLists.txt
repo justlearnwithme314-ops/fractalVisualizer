@@ -165,10 +165,16 @@ set(FRACTAL_SOURCES
     src/core/PresetManager.cpp
     src/core/OutputWindowManager.cpp
     src/core/UndoHistory.cpp
+    src/core/StageEngine.cpp
+    src/core/StageOverlay.cpp
+    src/core/MidiFeedback.cpp
+    src/core/LanBeatSync.cpp
+    src/core/DmxPatcher.cpp
 
     src/audio/AudioCapture.cpp
     src/audio/FFTProcessor.cpp
     src/audio/AudioAnalyzer.cpp
+    src/audio/AudioTrackPlayer.cpp
 
     src/ui/UIManager.cpp
     src/ui/SceneEditor.cpp
@@ -184,6 +190,9 @@ set(FRACTAL_SOURCES
     src/ui/PresetsPanel.cpp
     src/ui/OutputManagerPanel.cpp
     src/ui/AudioVideoIOPanel.cpp
+    src/ui/EqFuncPanel.cpp
+    src/ui/StagePanel.cpp
+    src/ui/LightingDmxPanel.cpp
 
     src/modules/Module.cpp
     src/modules/ISFModule.cpp
@@ -204,6 +213,8 @@ set(FRACTAL_SOURCES
     src/modules/SimulationModules.cpp
     src/modules/Visual3DModules.cpp
     src/modules/InteractiveModules.cpp
+    src/modules/MathVisualModules.cpp
+    src/modules/StageVisualModules.cpp
 )
 
 if(FRACTAL_HAS_FFMPEG)
@@ -282,6 +293,8 @@ add_custom_command(TARGET Fractal POST_BUILD
         ${CMAKE_SOURCE_DIR}/examples $<TARGET_FILE_DIR:Fractal>/examples
     COMMAND ${CMAKE_COMMAND} -E copy_directory
         ${CMAKE_SOURCE_DIR}/Builtin $<TARGET_FILE_DIR:Fractal>/Builtin
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+        ${CMAKE_SOURCE_DIR}/Presets $<TARGET_FILE_DIR:Fractal>/Presets
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
         ${CMAKE_SOURCE_DIR}/EULA.txt $<TARGET_FILE_DIR:Fractal>/EULA.txt
 )
@@ -292,6 +305,7 @@ install(DIRECTORY shaders/ DESTINATION bin/shaders)
 install(DIRECTORY Modules/ DESTINATION bin/Modules)
 install(DIRECTORY examples/ DESTINATION bin/examples)
 install(DIRECTORY Builtin/ DESTINATION bin/Builtin)
+install(DIRECTORY Presets/ DESTINATION bin/Presets)
 install(FILES EULA.txt DESTINATION bin)
 if(FRACTAL_HAS_FFMPEG AND WIN32)
     install(FILES ${_ff_dlls} DESTINATION bin)

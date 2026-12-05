@@ -1,0 +1,90 @@
+{
+  "format": "Fractal",
+  "version": 2,
+  "currentScene": 0,
+  "transitionType": 0,
+  "transitionDuration": 0.25,
+  "settings": {
+    "renderWidth": 1280,
+    "renderHeight": 720,
+    "audioGain": 1.0,
+    "audioSmoothing": 0.45,
+    "audioRange": 70.0,
+    "autoGain": true,
+    "autoGainTarget": 0.55,
+    "autoBpmSync": true,
+    "bpm": 128.0
+  },
+  "performance": {
+    "funcGens": [
+      { "name": "Beam Sweep X", "expr": "0.5 + 0.45 * sin(t * 1.4 + bass * 0.8)", "minOut": 0.0, "maxOut": 1.0, "clamp01": true },
+      { "name": "Bass Pulse", "expr": "clamp(bass * 1.4 - 0.15, 0, 1) ^ 2", "minOut": 0.0, "maxOut": 1.0, "clamp01": true },
+      { "name": "Treble Spin", "expr": "fract(t * (0.2 + treble * 1.8))", "minOut": 0.0, "maxOut": 1.0, "clamp01": true },
+      { "name": "Beam Sweep Y", "expr": "0.5 + 0.45 * cos(t * 2.1 + mid * 0.6)", "minOut": 0.0, "maxOut": 1.0, "clamp01": true }
+    ]
+  },
+  "scenes": [
+    {
+      "name": "FakeStrobe Moving Points",
+      "enabled": true,
+      "modules": [
+        {
+          "type": "BeamStrobe",
+          "name": "BeamStrobe",
+          "bypassed": false,
+          "powered": true,
+          "pos": [120.0, 220.0],
+          "params": {
+            "Pattern": 0,
+            "Count": 8,
+            "Spot Size": 0.085,
+            "Hardness": 0.88,
+            "Move X": 0.5,
+            "Move Y": 0.5,
+            "Spread": 0.85,
+            "Speed": 1.6,
+            "Rotation": 0.0,
+            "Strobe Hz": 0.0,
+            "Duty Cycle": 0.32,
+            "Hue": 0.55,
+            "Saturation": 0.7,
+            "White Core": 0.9
+          },
+          "links": {
+            "Move X": { "source": 56, "min": 0.22, "max": 0.78, "speed": 1.0, "smoothing": 0.15 },
+            "Move Y": { "source": 59, "min": 0.25, "max": 0.75, "speed": 1.0, "smoothing": 0.15 },
+            "Spot Size": { "source": 2, "min": 0.055, "max": 0.17, "speed": 1.0, "smoothing": 0.2 },
+            "Strobe Hz": { "source": 16, "min": 0.0, "max": 16.0, "speed": 1.0, "smoothing": 0.25 },
+            "Hue": { "source": 5, "min": 0.52, "max": 0.88, "speed": 1.0, "smoothing": 0.2 }
+          }
+        },
+        {
+          "type": "Bloom",
+          "name": "Bloom",
+          "bypassed": false,
+          "powered": true,
+          "pos": [440.0, 220.0],
+          "params": {
+            "Threshold": 0.3,
+            "Knee": 0.2,
+            "Intensity": 1.8,
+            "Radius": 4.5,
+            "Tint": [1.0, 1.0, 1.0, 1.0]
+          }
+        },
+        {
+          "type": "Output",
+          "name": "Output",
+          "bypassed": false,
+          "powered": true,
+          "pos": [760.0, 220.0],
+          "params": {}
+        }
+      ],
+      "connections": [
+        { "source": 0, "target": 1, "input": 0 },
+        { "source": 1, "target": 2, "input": 0 }
+      ]
+    }
+  ]
+}

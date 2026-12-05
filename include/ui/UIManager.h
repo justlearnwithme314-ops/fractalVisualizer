@@ -24,6 +24,9 @@ class ShowControlPanel;
 class PresetsPanel;
 class OutputManagerPanel;
 class AudioVideoIOPanel;
+class EqFuncPanel;
+class StagePanel;
+class LightingDmxPanel;
 
 class UIManager {
 public:
@@ -78,6 +81,9 @@ private:
     std::unique_ptr<PresetsPanel> m_presetsPanel;
     std::unique_ptr<OutputManagerPanel> m_outputManagerPanel;
     std::unique_ptr<AudioVideoIOPanel> m_audioVideoIOPanel;
+    std::unique_ptr<EqFuncPanel> m_eqFuncPanel;
+    std::unique_ptr<StagePanel> m_stagePanel;
+    std::unique_ptr<LightingDmxPanel> m_lightingDmxPanel;
 
     Module* m_selected = nullptr;
 
@@ -88,6 +94,10 @@ private:
     bool m_openPresetsPanel = false;
     bool m_openOutputManager = false;
     bool m_openAudioVideoIO = false;
+    bool m_openEqFunc = false;
+    bool m_openStagePanel = false;
+    bool m_openLightingDmx = false;
+    bool m_autosavePrompted = false;
     bool m_showTemplates = false;
     bool m_showShortcuts = false;
     bool m_showAbout = false;

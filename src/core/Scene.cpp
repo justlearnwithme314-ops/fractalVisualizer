@@ -11,6 +11,7 @@
 #include <nlohmann/json.hpp>
 #include <iostream>
 #include <filesystem>
+#include <chrono>
 
 namespace fs = std::filesystem;
 #include <algorithm>
@@ -70,8 +71,10 @@ void Scene::render(Renderer* renderer, const AudioFrame& audio, const RenderCont
         TexRef out;
         if (!mod->isPowered()) {
             // Powered off: outputs nothing
+            mod->setLastRenderMs(0.0f);
         } else if (mod->isBypassed()) {
             // Bypass: pass input 0 straight through
+            mod->setLastRenderMs(0.0f);
             Module* src = mod->getInputCount() > 0 ? m_moduleGraph->getInputSource(mod, 0) : nullptr;
             if (src) {
                 auto it = m_effective.find(src);
@@ -81,7 +84,11 @@ void Scene::render(Renderer* renderer, const AudioFrame& audio, const RenderCont
             mod->setAudioFrame(audio);
             mod->setRenderContext(ctx);
             mod->updateLinks(audio, dt);
+            const auto t0 = std::chrono::steady_clock::now();
             mod->render(renderer, getSceneTime());
+            const auto t1 = std::chrono::steady_clock::now();
+            const float ms = std::chrono::duration<float, std::milli>(t1 - t0).count();
+            mod->setLastRenderMs(mod->getLastRenderMs() * 0.85f + ms * 0.15f);
             int through = mod->getPassthroughInput();
             auto* res = dynamic_cast<ResolutionModule*>(mod);
             if (res && res->shownTexture()) {

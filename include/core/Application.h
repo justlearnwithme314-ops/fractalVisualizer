@@ -29,6 +29,12 @@ class PresetManager;
 class OutputWindowManager;
 class VideoRecorder;
 class UndoHistory;
+class StageEngine;
+class StageOverlay;
+class MidiFeedback;
+class LanBeatSync;
+class DmxPatcher;
+class AudioTrackPlayer;
 
 struct AppConfig {
     int windowWidth = 1600;
@@ -56,12 +62,32 @@ struct AppConfig {
     std::string frameOutDir = "."; // --out-dir <dir>
 };
 
+struct MathFunctionGen {
+    std::string name;
+    std::string expression;
+    float minOut = 0.0f;
+    float maxOut = 1.0f;
+    bool clamp01 = true;
+    float rawOutput = 0.0f;
+    float output = 0.0f;
+    std::string error;
+    static constexpr int kHistorySize = 120;
+    float history[kHistorySize] = {};
+    int historyHead = 0;
+};
+
 struct PerformanceState {
     float macros[8] = {0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f};
     std::string macroNames[8] = {"Macro 1", "Macro 2", "Macro 3", "Macro 4",
                                  "Macro 5", "Macro 6", "Macro 7", "Macro 8"};
     int macroMidiCC[8] = {-1, -1, -1, -1, -1, -1, -1, -1};
     float xyPad[2][2] = {{0.5f, 0.5f}, {0.5f, 0.5f}};
+    MathFunctionGen funcGens[4] = {
+        {"Sine LFO", "0.5 + 0.5 * sin(t * 2.0)", 0.0f, 1.0f, true},
+        {"Bass Pulse", "clamp(bass * 1.4 - 0.15, 0, 1) ^ 2", 0.0f, 1.0f, true},
+        {"Treble Spin", "fract(t * (0.2 + treble * 1.8))", 0.0f, 1.0f, true},
+        {"Harmonic Wave", "0.5 + 0.35 * sin(t * 3.0) * cos(t * 1.5 + bass * 3.0)", 0.0f, 1.0f, true}
+    };
 };
 
 class Application {
@@ -91,6 +117,12 @@ public:
     OutputWindowManager* getOutputManager() const { return m_outputManager.get(); }
     VideoRecorder* getVideoRecorder() const { return m_videoRecorder.get(); }
     UndoHistory* getUndoHistory() const { return m_undoHistory.get(); }
+    StageEngine* getStageEngine() const { return m_stageEngine.get(); }
+    StageOverlay* getStageOverlay() const { return m_stageOverlay.get(); }
+    MidiFeedback* getMidiFeedback() const { return m_midiFeedback.get(); }
+    LanBeatSync* getLanBeatSync() const { return m_lanBeatSync.get(); }
+    DmxPatcher* getDmxPatcher() const { return m_dmxPatcher.get(); }
+    AudioTrackPlayer* getAudioTrackPlayer() const { return m_audioTrackPlayer.get(); }
     PerformanceState& getPerformanceState() { return m_performance; }
     const PerformanceState& getPerformanceState() const { return m_performance; }
     AudioFrame buildLiveAudioFrame() const;
@@ -139,6 +171,11 @@ public:
     bool loadQuickPresetSlot(int slotIndex);
     bool hotLoadPresetFile(const std::string& path);
     bool savePresetToDisk(const std::string& name);
+    bool fireCue(int cueIndex);
+    bool fireNextCue();
+    bool hasAutosaveRecovery() const;
+    bool recoverAutosave();
+    void discardAutosave();
 
     // Recording
     bool startRecording(const std::string& path, int fps = 30);
@@ -188,6 +225,7 @@ private:
     int runValidateCLI();
     int runOfflineRenderCLI();
     int runFrameExportCLI();
+    void evaluateMathFunctionGens();
     void processMidiAndGamepad(float dt);
     void executeControlAction(int actionInt, const std::string& targetName, int targetIndex, bool pressed, bool isEdge);
 
@@ -206,6 +244,14 @@ private:
     std::unique_ptr<OutputWindowManager> m_outputManager;
     std::unique_ptr<VideoRecorder> m_videoRecorder;
     std::unique_ptr<UndoHistory> m_undoHistory;
+    std::unique_ptr<StageEngine> m_stageEngine;
+    std::unique_ptr<StageOverlay> m_stageOverlay;
+    std::unique_ptr<MidiFeedback> m_midiFeedback;
+    std::unique_ptr<LanBeatSync> m_lanBeatSync;
+    std::unique_ptr<DmxPatcher> m_dmxPatcher;
+    std::unique_ptr<AudioTrackPlayer> m_audioTrackPlayer;
+    float m_autosaveTimer = 0.0f;
+    std::string m_autosaveFoundPath;
     PerformanceState m_performance;
     float m_midiCCSnapshot[128] = {};
     float m_mouseX = 0.5f;

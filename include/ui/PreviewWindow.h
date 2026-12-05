@@ -16,7 +16,7 @@ public:
     void render(Application& app, Module* selected);
 
 private:
-    bool m_showSelected = true;
+    int m_mode = 0; // 0 = Selected module, 1 = Scene / Master output, 2 = Deck B / Next cue
 };
 
 } // namespace Fractal

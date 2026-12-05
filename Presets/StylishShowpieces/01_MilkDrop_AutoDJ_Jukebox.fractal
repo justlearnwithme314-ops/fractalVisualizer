@@ -1,0 +1,106 @@
+{
+  "format": "Fractal",
+  "version": 2,
+  "currentScene": 0,
+  "transitionType": 1,
+  "transitionDuration": 0.7,
+  "settings": {
+    "renderWidth": 1280,
+    "renderHeight": 720,
+    "audioGain": 1.0,
+    "audioSmoothing": 0.52,
+    "audioRange": 70.0,
+    "autoGain": true,
+    "autoGainTarget": 0.55,
+    "autoBpmSync": true,
+    "bpm": 124.0
+  },
+  "performance": {
+    "funcGens": [
+      { "name": "Hue Drift", "expr": "fract(t * 0.05 + bass * 0.15)", "minOut": 0.0, "maxOut": 1.0, "clamp01": true },
+      { "name": "Bass Pulse", "expr": "clamp(bass * 1.4 - 0.15, 0, 1) ^ 2", "minOut": 0.0, "maxOut": 1.0, "clamp01": true },
+      { "name": "Treble Spin", "expr": "fract(t * (0.2 + treble * 1.8))", "minOut": 0.0, "maxOut": 1.0, "clamp01": true },
+      { "name": "Harmonic Wave", "expr": "0.5 + 0.35 * sin(t * 3.0) * cos(t * 1.5 + bass * 3.0)", "minOut": 0.0, "maxOut": 1.0, "clamp01": true }
+    ]
+  },
+  "scenes": [
+    {
+      "name": "MilkDrop AutoDJ Jukebox",
+      "enabled": true,
+      "modules": [
+        {
+          "type": "MilkWarp",
+          "name": "MilkDrop Engine",
+          "bypassed": false,
+          "powered": true,
+          "pos": [100.0, 220.0],
+          "params": {
+            "Milk Preset": "./../MilkDrop/01_Geiss_Neon_Hyperdrive.milk",
+            "Milk Folder": "./../MilkDrop",
+            "Auto Cycle (s)": 18.0,
+            "Run Milk Scripts": true,
+            "Zoom": 1.04,
+            "Rotation": 0.015,
+            "Warp": 0.38,
+            "Warp Scale": 2.5,
+            "Decay": 0.968,
+            "Center X": 0.5,
+            "Center Y": 0.5,
+            "Shift X": 0.0,
+            "Shift Y": 0.0,
+            "Swirl": 0.16,
+            "Wave Mode": 2,
+            "Wave Gain": 1.35,
+            "Hue Shift": 0.007,
+            "Wave Hue": 0.55,
+            "Color Style": 0,
+            "Symmetry": 1,
+            "Chromatic Split": 0.22,
+            "Echo Alpha": 0.22,
+            "Echo Zoom": 1.02,
+            "Audio Drive": 0.95
+          }
+        },
+        {
+          "type": "LUT",
+          "name": "Cyberpunk Grade",
+          "bypassed": false,
+          "powered": true,
+          "pos": [380.0, 220.0],
+          "params": {
+            "File": "",
+            "Built-in Look": 2,
+            "Strength": 0.42
+          }
+        },
+        {
+          "type": "Bloom",
+          "name": "Bloom",
+          "bypassed": false,
+          "powered": true,
+          "pos": [660.0, 220.0],
+          "params": {
+            "Threshold": 0.42,
+            "Knee": 0.25,
+            "Intensity": 1.2,
+            "Radius": 3.6,
+            "Tint": [1.0, 1.0, 1.0, 1.0]
+          }
+        },
+        {
+          "type": "Output",
+          "name": "Output",
+          "bypassed": false,
+          "powered": true,
+          "pos": [940.0, 220.0],
+          "params": {}
+        }
+      ],
+      "connections": [
+        { "source": 0, "target": 1, "input": 0 },
+        { "source": 1, "target": 2, "input": 0 },
+        { "source": 2, "target": 3, "input": 0 }
+      ]
+    }
+  ]
+}

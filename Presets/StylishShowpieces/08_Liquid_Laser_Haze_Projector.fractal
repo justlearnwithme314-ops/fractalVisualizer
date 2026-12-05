@@ -1,0 +1,168 @@
+{
+  "format": "Fractal",
+  "version": 2,
+  "currentScene": 0,
+  "transitionType": 1,
+  "transitionDuration": 0.5,
+  "settings": {
+    "renderWidth": 1280,
+    "renderHeight": 720,
+    "audioGain": 1.0,
+    "audioSmoothing": 0.45,
+    "audioRange": 70.0,
+    "autoGain": true,
+    "autoGainTarget": 0.55,
+    "autoBpmSync": true,
+    "bpm": 128.0
+  },
+  "performance": {
+    "funcGens": [
+      { "name": "Sine LFO", "expr": "0.5 + 0.5 * sin(t * 2.0)", "minOut": 0.0, "maxOut": 1.0, "clamp01": true },
+      { "name": "Bass Pulse", "expr": "clamp(bass * 1.4 - 0.15, 0, 1) ^ 2", "minOut": 0.0, "maxOut": 1.0, "clamp01": true },
+      { "name": "Treble Spin", "expr": "fract(t * (0.2 + treble * 1.8))", "minOut": 0.0, "maxOut": 1.0, "clamp01": true },
+      { "name": "Harmonic Wave", "expr": "0.5 + 0.35 * sin(t * 3.0) * cos(t * 1.5 + bass * 3.0)", "minOut": 0.0, "maxOut": 1.0, "clamp01": true }
+    ]
+  },
+  "scenes": [
+    {
+      "name": "Liquid Laser Haze Projector",
+      "enabled": true,
+      "modules": [
+        {
+          "type": "BeamStrobe",
+          "name": "Laser Fans",
+          "bypassed": false,
+          "powered": true,
+          "pos": [80.0, 120.0],
+          "params": {
+            "Pattern": 1,
+            "Count": 10,
+            "Spot Size": 0.022,
+            "Hardness": 0.92,
+            "Move X": 0.5,
+            "Move Y": 0.5,
+            "Spread": 0.92,
+            "Speed": 1.2,
+            "Rotation": 0.0,
+            "Strobe Hz": 0.0,
+            "Duty Cycle": 0.35,
+            "Hue": 0.46,
+            "Saturation": 0.95,
+            "White Core": 0.9
+          },
+          "links": {
+            "Rotation": { "source": 7, "min": -1.4, "max": 1.4, "speed": 0.2, "smoothing": 0.1 },
+            "Spread": { "source": 2, "min": 0.55, "max": 1.3, "speed": 1.0, "smoothing": 0.2 }
+          }
+        },
+        {
+          "type": "LaserScope",
+          "name": "Harmonic Tunnel",
+          "bypassed": false,
+          "powered": true,
+          "pos": [80.0, 360.0],
+          "params": {
+            "Mode": 3,
+            "Gain": 2.2,
+            "Beam Width": 0.02,
+            "Glow": 1.6,
+            "Scale": 0.92,
+            "Rotation": 0.0,
+            "Hue": 0.85,
+            "Hue Spread": 0.35,
+            "Echoes": 2,
+            "Trigger Sync": true
+          }
+        },
+        {
+          "type": "Blend",
+          "name": "Blend",
+          "bypassed": false,
+          "powered": true,
+          "pos": [340.0, 220.0],
+          "params": {
+            "Mode": 1,
+            "Opacity": 0.95
+          }
+        },
+        {
+          "type": "RadialBlur",
+          "name": "Volumetric Rays",
+          "bypassed": false,
+          "powered": true,
+          "pos": [580.0, 220.0],
+          "params": {
+            "Distance": 0.2,
+            "Density": 0.7
+          },
+          "links": {
+            "Distance": { "source": 2, "min": 0.1, "max": 0.38, "speed": 1.0, "smoothing": 0.2 }
+          }
+        },
+        {
+          "type": "MilkWarp",
+          "name": "Liquid Prism Feedback",
+          "bypassed": false,
+          "powered": true,
+          "pos": [840.0, 220.0],
+          "params": {
+            "Milk Preset": "",
+            "Milk Folder": "",
+            "Auto Cycle (s)": 0.0,
+            "Run Milk Scripts": false,
+            "Zoom": 1.02,
+            "Rotation": 0.004,
+            "Warp": 0.22,
+            "Warp Scale": 2.6,
+            "Decay": 0.85,
+            "Center X": 0.5,
+            "Center Y": 0.5,
+            "Shift X": 0.0,
+            "Shift Y": 0.0,
+            "Swirl": 0.08,
+            "Wave Mode": 0,
+            "Wave Gain": 0.25,
+            "Hue Shift": 0.005,
+            "Wave Hue": 0.55,
+            "Color Style": 1,
+            "Symmetry": 1,
+            "Chromatic Split": 0.32,
+            "Echo Alpha": 0.0,
+            "Echo Zoom": 1.0,
+            "Audio Drive": 0.45
+          }
+        },
+        {
+          "type": "Bloom",
+          "name": "Bloom",
+          "bypassed": false,
+          "powered": true,
+          "pos": [1100.0, 220.0],
+          "params": {
+            "Threshold": 0.25,
+            "Knee": 0.2,
+            "Intensity": 1.8,
+            "Radius": 4.2,
+            "Tint": [1.0, 1.0, 1.0, 1.0]
+          }
+        },
+        {
+          "type": "Output",
+          "name": "Output",
+          "bypassed": false,
+          "powered": true,
+          "pos": [1360.0, 220.0],
+          "params": {}
+        }
+      ],
+      "connections": [
+        { "source": 0, "target": 2, "input": 0 },
+        { "source": 1, "target": 2, "input": 1 },
+        { "source": 2, "target": 3, "input": 0 },
+        { "source": 3, "target": 4, "input": 0 },
+        { "source": 4, "target": 5, "input": 0 },
+        { "source": 5, "target": 6, "input": 0 }
+      ]
+    }
+  ]
+}

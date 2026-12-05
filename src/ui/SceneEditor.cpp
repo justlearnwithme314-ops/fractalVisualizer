@@ -6,6 +6,7 @@
 #include "core/ModuleFactory.h"
 #include "core/ModuleGraph.h"
 #include "core/Scene.h"
+#include "core/StageEngine.h"
 #include "modules/Module.h"
 #include "modules/InteractiveModules.h"
 
@@ -88,6 +89,8 @@ void SceneEditor::render(Application& app, Module*& selected) {
         return;
     }
 
+    const bool locked = app.getStageEngine() && app.getStageEngine()->isStageLocked();
+    if (locked) ImGui::BeginDisabled();
     if (ImGui::Button("+ Add Module")) {
         m_addPos[0] = (-m_scrollX + 40.0f) / m_zoom;
         m_addPos[1] = (-m_scrollY + 40.0f) / m_zoom;
@@ -97,6 +100,7 @@ void SceneEditor::render(Application& app, Module*& selected) {
     if (ImGui::Button("Search...")) m_openSearch = true;
     ImGui::SameLine();
     if (ImGui::Button("Auto Layout")) { app.pushUndo("Auto Layout"); autoLayout(app); }
+    if (locked) ImGui::EndDisabled();
     ImGui::SameLine();
     if (ImGui::Button("Reset View")) { m_scrollX = 20; m_scrollY = 20; m_zoom = 1.0f; }
     ImGui::SameLine();
@@ -107,8 +111,10 @@ void SceneEditor::render(Application& app, Module*& selected) {
     bool enabled = scene->isEnabled();
     if (ImGui::Checkbox("Scene On", &enabled)) scene->setEnabled(enabled);
     ImGui::SameLine();
-    ImGui::TextDisabled("right-click: add module | drag pins to connect");
+    if (locked) ImGui::TextColored(ImVec4(1.0f, 0.3f, 0.3f, 1.0f), "[STAGE LOCKED - Edit Blocked]");
+    else ImGui::TextDisabled("right-click: add module | drag pins to connect");
 
+    if (locked) m_openAddMenu = false;
     if (m_openAddMenu) {
         ImGui::OpenPopup("##AddModuleMenu");
         m_openAddMenu = false;
@@ -254,6 +260,7 @@ void SceneEditor::autoLayout(Application& app) {
 void SceneEditor::renderGraphView(Application& app, Module*& selected) {
     Scene* scene = app.getCurrentScene();
     ModuleGraph* graph = scene->getModuleGraph();
+    const bool locked = app.getStageEngine() && app.getStageEngine()->isStageLocked();
 
     ImGui::BeginChild("GraphView", ImVec2(0, 0), ImGuiChildFlags_Borders,
                       ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse | ImGuiWindowFlags_NoMove);
@@ -290,7 +297,7 @@ void SceneEditor::renderGraphView(Application& app, Module*& selected) {
         m_scrollY += io.MouseDelta.y;
     }
     if (ImGui::IsItemClicked(ImGuiMouseButton_Left)) selected = nullptr;
-    if (ImGui::IsItemClicked(ImGuiMouseButton_Right)) {
+    if (!locked && ImGui::IsItemClicked(ImGuiMouseButton_Right)) {
         m_addPos[0] = m_mouseEditor[0];
         m_addPos[1] = m_mouseEditor[1];
         ImGui::OpenPopup("##canvasmenu");
@@ -483,11 +490,11 @@ void SceneEditor::renderGraphView(Application& app, Module*& selected) {
             bool bypassed = mod->isBypassed();
             if (ImGui::MenuItem("Bypass", nullptr, &bypassed, mod->getInputCount() > 0)) mod->setBypassed(bypassed);
             if (ImGui::MenuItem("Collapse", nullptr, mod->editorCollapsed)) mod->editorCollapsed = !mod->editorCollapsed;
-            if (ImGui::MenuItem("Disconnect All")) { app.pushUndo("Disconnect All"); graph->disconnectAll(mod); }
+            if (ImGui::MenuItem("Disconnect All", nullptr, false, !locked)) { app.pushUndo("Disconnect All"); graph->disconnectAll(mod); }
             ImGui::Separator();
             if (ImGui::MenuItem("Copy", "Ctrl+C")) app.copyModule(mod);
-            if (ImGui::MenuItem("Duplicate", "Ctrl+D")) { app.pushUndo("Duplicate"); app.copyModule(mod); if (Module* m = app.pasteModule()) selected = m; }
-            if (ImGui::MenuItem("Delete", "Del", false, mod->getTypeName() != "Output")) toDelete = mod;
+            if (ImGui::MenuItem("Duplicate", "Ctrl+D", false, !locked)) { app.pushUndo("Duplicate"); app.copyModule(mod); if (Module* m = app.pasteModule()) selected = m; }
+            if (ImGui::MenuItem("Delete", "Del", false, !locked && mod->getTypeName() != "Output")) toDelete = mod;
             ImGui::EndPopup();
         }
 
@@ -499,7 +506,7 @@ void SceneEditor::renderGraphView(Application& app, Module*& selected) {
             ImGui::InvisibleButton("##in", ImVec2(pinR * 3.2f, pinR * 3.2f), ImGuiButtonFlags_MouseButtonLeft | ImGuiButtonFlags_MouseButtonRight);
             bool hov = ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenBlockedByActiveItem);
             if (hov) { hoveredInputModule = mod; hoveredInputIndex = i; }
-            if (ImGui::IsItemClicked(ImGuiMouseButton_Right)) {
+            if (!locked && ImGui::IsItemClicked(ImGuiMouseButton_Right)) {
                 app.pushUndo("Disconnect");
                 graph->disconnect(mod, i);
             }
@@ -518,7 +525,7 @@ void SceneEditor::renderGraphView(Application& app, Module*& selected) {
             ImVec2 c = outputPin(mod);
             ImGui::SetCursorScreenPos(ImVec2(c.x - pinR * 1.6f, c.y - pinR * 1.6f));
             ImGui::InvisibleButton("##out", ImVec2(pinR * 3.2f, pinR * 3.2f));
-            if (ImGui::IsItemActivated()) m_dragSource = mod;
+            if (!locked && ImGui::IsItemActivated()) m_dragSource = mod;
             bool hov = ImGui::IsItemHovered();
             if (hov && !m_dragSource) ImGui::SetTooltip("Drag onto an input to connect");
             dl->AddCircleFilled(c, pinR, hov ? IM_COL32(255, 220, 120, 255) : IM_COL32(205, 205, 240, 255));
@@ -606,8 +613,8 @@ void SceneEditor::renderGraphView(Application& app, Module*& selected) {
         ImGui::TextDisabled("Empty scene - right-click to add a module");
     }
 
-    // Keyboard shortcuts while the editor has focus
-    if (ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows) && !io.WantTextInput) {
+    // Keyboard shortcuts while the editor has focus (disabled when Stage Locked)
+    if (!locked && ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows) && !io.WantTextInput) {
         if (selected && ImGui::IsKeyPressed(ImGuiKey_Delete)) toDelete = selected;
         if (io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_C) && selected) app.copyModule(selected);
         if (io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_V) && app.hasClipboard()) {
@@ -620,7 +627,7 @@ void SceneEditor::renderGraphView(Application& app, Module*& selected) {
             if (Module* m = app.pasteModule()) selected = m;
         }
     }
-    if (toDelete) {
+    if (toDelete && !locked) {
         app.pushUndo("Delete " + toDelete->getName());
         if (selected == toDelete) selected = nullptr;
         if (m_dragSource == toDelete) m_dragSource = nullptr;

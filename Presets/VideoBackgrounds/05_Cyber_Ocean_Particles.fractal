@@ -1,0 +1,115 @@
+{
+  "format": "Fractal",
+  "version": 2,
+  "currentScene": 0,
+  "transitionType": 1,
+  "transitionDuration": 0.6,
+  "settings": {
+    "renderWidth": 1280,
+    "renderHeight": 720,
+    "audioGain": 1.0,
+    "audioSmoothing": 0.55,
+    "audioRange": 70.0,
+    "autoGain": true,
+    "autoGainTarget": 0.55,
+    "autoBpmSync": true,
+    "bpm": 124.0
+  },
+  "performance": {
+    "funcGens": [
+      { "name": "Sine LFO", "expr": "0.5 + 0.5 * sin(t * 2.0)", "minOut": 0.0, "maxOut": 1.0, "clamp01": true },
+      { "name": "Bass Pulse", "expr": "clamp(bass * 1.4 - 0.15, 0, 1) ^ 2", "minOut": 0.0, "maxOut": 1.0, "clamp01": true },
+      { "name": "Treble Spin", "expr": "fract(t * (0.2 + treble * 1.8))", "minOut": 0.0, "maxOut": 1.0, "clamp01": true },
+      { "name": "Harmonic Wave", "expr": "0.5 + 0.35 * sin(t * 3.0) * cos(t * 1.5 + bass * 3.0)", "minOut": 0.0, "maxOut": 1.0, "clamp01": true }
+    ]
+  },
+  "scenes": [
+    {
+      "name": "Cyber Ocean Particles",
+      "enabled": true,
+      "modules": [
+        {
+          "type": "Ocean",
+          "name": "Ocean",
+          "bypassed": false,
+          "powered": true,
+          "pos": [100.0, 120.0],
+          "params": {
+            "Grid Size": 40,
+            "Wave Height": 0.22,
+            "Choppiness": 0.65,
+            "Speed": 1.4,
+            "Audio Boost": 1.6,
+            "Wireframe": true,
+            "Deep Color": [0.04, 0.08, 0.32, 1.0],
+            "Crest Color": [0.0, 0.95, 1.0, 1.0]
+          },
+          "links": {
+            "Wave Height": { "source": 2, "min": 0.12, "max": 0.48, "speed": 1.0, "smoothing": 0.2 }
+          }
+        },
+        {
+          "type": "ParticleSystem",
+          "name": "ParticleSystem",
+          "bypassed": false,
+          "powered": true,
+          "pos": [100.0, 360.0],
+          "params": {
+            "Emitter": 1,
+            "Rate": 260.0,
+            "Speed": 0.85,
+            "Spread": 0.95,
+            "Gravity": -0.15,
+            "Turbulence": 0.55,
+            "Size": 7.0,
+            "Life": 2.4,
+            "Beat Burst": 180.0,
+            "Soft Circles": true
+          },
+          "links": {
+            "Turbulence": { "source": 4, "min": 0.2, "max": 1.8, "speed": 1.0, "smoothing": 0.25 }
+          }
+        },
+        {
+          "type": "Blend",
+          "name": "Blend",
+          "bypassed": false,
+          "powered": true,
+          "pos": [400.0, 220.0],
+          "params": {
+            "Mode": 1,
+            "Opacity": 0.95
+          }
+        },
+        {
+          "type": "Bloom",
+          "name": "Bloom",
+          "bypassed": false,
+          "powered": true,
+          "pos": [680.0, 220.0],
+          "params": {
+            "Threshold": 0.35,
+            "Knee": 0.25,
+            "Intensity": 1.5,
+            "Radius": 4.0,
+            "Tint": [1.0, 1.0, 1.0, 1.0]
+          }
+        },
+        {
+          "type": "Output",
+          "name": "Output",
+          "bypassed": false,
+          "powered": true,
+          "pos": [960.0, 220.0],
+          "params": {}
+        }
+      ],
+      "connections": [
+        { "source": 0, "target": 2, "input": 0 },
+        { "source": 1, "target": 2, "input": 1 },
+        { "source": 2, "target": 3, "input": 0 },
+        { "source": 3, "target": 4, "input": 0 }
+      ]
+    }
+  ]
+}

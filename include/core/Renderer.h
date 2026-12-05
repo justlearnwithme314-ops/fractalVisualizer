@@ -60,6 +60,7 @@ public:
     // Returns the composed texture ID ready for screen/projector/recorder output.
     uint32_t composeFinalOutput(uint32_t currTex, uint32_t prevTex, float transitionT, int transitionType,
                                 float dimmer, bool blackout, bool strobeFlash, int width, int height);
+    RenderTarget* getFinalTarget() const { return m_finalTarget.get(); }
 
     // Attach a shared depth buffer (w x h) to the currently bound framebuffer
     // and clear it; detachDepth() removes it again. Used by DepthTest.

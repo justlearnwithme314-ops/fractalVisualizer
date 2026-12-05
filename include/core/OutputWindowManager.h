@@ -4,6 +4,7 @@
 #pragma once
 
 #include <nlohmann/json_fwd.hpp>
+#include <algorithm>
 #include <cstdint>
 #include <functional>
 #include <memory>
@@ -25,12 +26,44 @@ struct MonitorInfo {
     bool isPrimary = false;
 };
 
+struct OutputSlice {
+    std::string name = "Slice 1";
+    bool enabled = true;
+    std::string sourceScene;    // empty = Main Master Output; otherwise Scene name
+    float crop[4] = {0.0f, 0.0f, 1.0f, 1.0f};
+    float corners[8] = {        // TL, TR, BR, BL in normalized 0..1 output coordinates
+        0.0f, 1.0f,
+        1.0f, 1.0f,
+        1.0f, 0.0f,
+        0.0f, 0.0f
+    };
+    float edgeBlend[4] = {0.0f, 0.0f, 0.0f, 0.0f}; // Left, Right, Top, Bottom
+    float edgeGamma = 2.2f;
+    float brightness = 1.0f;
+    float opacity = 1.0f;
+    bool flipX = false;
+    bool flipY = false;
+    bool followMaster = false;
+};
+
+struct OutputMask {
+    std::string name = "Mask 1";
+    bool enabled = true;
+    float corners[8] = {        // TL, TR, BR, BL in normalized 0..1 output coordinates
+        0.35f, 0.65f,
+        0.65f, 0.65f,
+        0.65f, 0.35f,
+        0.35f, 0.35f
+    };
+};
+
 struct OutputScreenConfig {
     std::string name = "Projector 1";
     bool enabled = false;
     int monitorIndex = -1;      // -1 = Windowed, >=0 = Fullscreen on monitor
     int windowW = 960;
     int windowH = 540;
+    float renderScale = 1.0f;   // 0.25 .. 1.0
     std::string sourceScene;    // empty = Main Master Output; otherwise Scene name
     float crop[4] = {0.0f, 0.0f, 1.0f, 1.0f}; // x0, y0, x1, y1
     float corners[8] = {        // TL, TR, BR, BL in normalized 0..1 output coordinates
@@ -47,6 +80,8 @@ struct OutputScreenConfig {
     bool testGrid = false;
     bool muted = false;
     bool followMaster = false;
+    std::vector<OutputSlice> slices;
+    std::vector<OutputMask> masks;
 };
 
 class OutputWindowManager {
@@ -82,7 +117,7 @@ public:
     void renderAll(GLFWwindow* mainWindow, uint32_t mainOutputTex,
                    const std::function<uint32_t(const std::string&)>& sceneTexLookup,
                    float masterDimmer = 1.0f, bool masterBlackout = false,
-                   bool masterStrobeFlash = false);
+                   bool masterStrobeFlash = false, bool globalPanic = false);
 
     nlohmann::json toJSON() const;
     void fromJSON(const nlohmann::json& j, GLFWwindow* mainWindow);
@@ -94,6 +129,7 @@ private:
         uint32_t vao = 0;
         uint32_t vbo = 0;
         std::unique_ptr<ShaderProgram> shader;
+        std::unique_ptr<ShaderProgram> maskShader;
     };
     void destroyEntryGL(Entry& e, GLFWwindow* mainWindow);
 

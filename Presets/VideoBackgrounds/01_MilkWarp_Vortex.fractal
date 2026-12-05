@@ -1,0 +1,91 @@
+{
+  "format": "Fractal",
+  "version": 2,
+  "currentScene": 0,
+  "transitionType": 1,
+  "transitionDuration": 0.6,
+  "settings": {
+    "renderWidth": 1280,
+    "renderHeight": 720,
+    "audioGain": 1.0,
+    "audioSmoothing": 0.55,
+    "audioRange": 70.0,
+    "autoGain": true,
+    "autoGainTarget": 0.55,
+    "autoBpmSync": true,
+    "bpm": 124.0
+  },
+  "performance": {
+    "funcGens": [
+      { "name": "Hue Drift", "expr": "fract(t * 0.06 + bass * 0.2)", "minOut": 0.0, "maxOut": 1.0, "clamp01": true },
+      { "name": "Bass Pulse", "expr": "clamp(bass * 1.4 - 0.15, 0, 1) ^ 2", "minOut": 0.0, "maxOut": 1.0, "clamp01": true },
+      { "name": "Treble Spin", "expr": "fract(t * (0.2 + treble * 1.8))", "minOut": 0.0, "maxOut": 1.0, "clamp01": true },
+      { "name": "Harmonic Wave", "expr": "0.5 + 0.35 * sin(t * 3.0) * cos(t * 1.5 + bass * 3.0)", "minOut": 0.0, "maxOut": 1.0, "clamp01": true }
+    ]
+  },
+  "scenes": [
+    {
+      "name": "MilkWarp Vortex",
+      "enabled": true,
+      "modules": [
+        {
+          "type": "MilkWarp",
+          "name": "MilkWarp",
+          "bypassed": false,
+          "powered": true,
+          "pos": [120.0, 220.0],
+          "params": {
+            "Milk Preset": "",
+            "Zoom": 1.04,
+            "Rotation": 0.02,
+            "Warp": 0.42,
+            "Warp Scale": 2.8,
+            "Decay": 0.965,
+            "Center X": 0.5,
+            "Center Y": 0.5,
+            "Shift X": 0.0,
+            "Shift Y": 0.0,
+            "Swirl": 0.22,
+            "Wave Mode": 2,
+            "Wave Gain": 1.4,
+            "Hue Shift": 0.009,
+            "Wave Hue": 0.55,
+            "Audio Drive": 0.9
+          },
+          "links": {
+            "Zoom": { "source": 2, "min": 1.01, "max": 1.09, "speed": 1.0, "smoothing": 0.2 },
+            "Warp": { "source": 2, "min": 0.25, "max": 0.85, "speed": 1.0, "smoothing": 0.25 },
+            "Rotation": { "source": 4, "min": -0.04, "max": 0.08, "speed": 1.0, "smoothing": 0.35 },
+            "Wave Hue": { "source": 56, "min": 0.0, "max": 1.0, "speed": 1.0, "smoothing": 0.1 }
+          }
+        },
+        {
+          "type": "Bloom",
+          "name": "Bloom",
+          "bypassed": false,
+          "powered": true,
+          "pos": [440.0, 220.0],
+          "params": {
+            "Threshold": 0.45,
+            "Knee": 0.25,
+            "Intensity": 1.15,
+            "Radius": 3.5,
+            "Tint": [1.0, 1.0, 1.0, 1.0]
+          }
+        },
+        {
+          "type": "Output",
+          "name": "Output",
+          "bypassed": false,
+          "powered": true,
+          "pos": [760.0, 220.0],
+          "params": {}
+        }
+      ],
+      "connections": [
+        { "source": 0, "target": 1, "input": 0 },
+        { "source": 1, "target": 2, "input": 0 }
+      ]
+    }
+  ]
+}

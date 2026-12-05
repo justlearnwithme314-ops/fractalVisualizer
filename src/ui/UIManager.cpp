@@ -13,6 +13,9 @@
 #include "ui/PresetsPanel.h"
 #include "ui/OutputManagerPanel.h"
 #include "ui/AudioVideoIOPanel.h"
+#include "ui/EqFuncPanel.h"
+#include "ui/StagePanel.h"
+#include "ui/LightingDmxPanel.h"
 
 #include "core/Application.h"
 #include "core/Renderer.h"
@@ -24,6 +27,7 @@
 #include "core/OscReceiver.h"
 #include "core/ShowControl.h"
 #include "core/OutputWindowManager.h"
+#include "core/StageEngine.h"
 #include "core/UndoHistory.h"
 #include "video/VideoRecorder.h"
 #include "audio/AudioCapture.h"
@@ -70,6 +74,9 @@ bool UIManager::initialize(GLFWwindow* window) {
     m_presetsPanel = std::make_unique<PresetsPanel>();
     m_outputManagerPanel = std::make_unique<OutputManagerPanel>();
     m_audioVideoIOPanel = std::make_unique<AudioVideoIOPanel>();
+    m_eqFuncPanel = std::make_unique<EqFuncPanel>();
+    m_stagePanel = std::make_unique<StagePanel>();
+    m_lightingDmxPanel = std::make_unique<LightingDmxPanel>();
 
     applyDarkTheme();
     std::snprintf(m_pathBuffer, sizeof(m_pathBuffer), "project.fractal");
@@ -93,6 +100,9 @@ void UIManager::shutdown() {
     m_presetsPanel.reset();
     m_outputManagerPanel.reset();
     m_audioVideoIOPanel.reset();
+    m_eqFuncPanel.reset();
+    m_stagePanel.reset();
+    m_lightingDmxPanel.reset();
 
     ImGui_ImplOpenGL3_Shutdown();
     ImGui_ImplGlfw_Shutdown();
@@ -210,7 +220,7 @@ void UIManager::render(Application& app) {
     ImGui::SetNextWindowSize(ImVec2(ws.x * 0.35f, ws.y * 0.22f), ImGuiCond_FirstUseEver);
     m_moduleInspector->render(app, m_selected);
 
-    // Panel shortcuts (Shift+M/P/U/K/B/O/I) when not typing
+    // Panel shortcuts (Shift+M/P/U/K/B/O/I/E/G/L) when not typing
     const ImGuiIO& io = ImGui::GetIO();
     if (!io.WantTextInput && io.KeyShift && !io.KeyCtrl && !io.KeyAlt) {
         if (ImGui::IsKeyPressed(ImGuiKey_M)) m_showModMatrix = !m_showModMatrix;
@@ -220,6 +230,9 @@ void UIManager::render(Application& app) {
         if (ImGui::IsKeyPressed(ImGuiKey_B)) m_openPresetsPanel = !m_openPresetsPanel;
         if (ImGui::IsKeyPressed(ImGuiKey_O)) m_openOutputManager = !m_openOutputManager;
         if (ImGui::IsKeyPressed(ImGuiKey_I)) m_openAudioVideoIO = !m_openAudioVideoIO;
+        if (ImGui::IsKeyPressed(ImGuiKey_E)) m_openEqFunc = !m_openEqFunc;
+        if (ImGui::IsKeyPressed(ImGuiKey_G)) m_openStagePanel = !m_openStagePanel;
+        if (ImGui::IsKeyPressed(ImGuiKey_L)) m_openLightingDmx = !m_openLightingDmx;
     }
 
     ImGui::SetNextWindowPos(ImVec2(wp.x + 20, wp.y + 40), ImGuiCond_FirstUseEver);
@@ -249,6 +262,18 @@ void UIManager::render(Application& app) {
     ImGui::SetNextWindowPos(ImVec2(wp.x + 140, wp.y + 90), ImGuiCond_FirstUseEver);
     ImGui::SetNextWindowSize(ImVec2(620, 520), ImGuiCond_FirstUseEver);
     m_audioVideoIOPanel->render(app, m_openAudioVideoIO);
+
+    ImGui::SetNextWindowPos(ImVec2(wp.x + 160, wp.y + 70), ImGuiCond_FirstUseEver);
+    ImGui::SetNextWindowSize(ImVec2(680, 540), ImGuiCond_FirstUseEver);
+    m_eqFuncPanel->render(app, m_openEqFunc);
+
+    ImGui::SetNextWindowPos(ImVec2(wp.x + 180, wp.y + 50), ImGuiCond_FirstUseEver);
+    ImGui::SetNextWindowSize(ImVec2(720, 560), ImGuiCond_FirstUseEver);
+    m_stagePanel->render(app, m_openStagePanel);
+
+    ImGui::SetNextWindowPos(ImVec2(wp.x + 200, wp.y + 70), ImGuiCond_FirstUseEver);
+    ImGui::SetNextWindowSize(ImVec2(680, 480), ImGuiCond_FirstUseEver);
+    m_lightingDmxPanel->render(app, m_openLightingDmx);
 
     if (m_showImGuiDemo) ImGui::ShowDemoWindow(&m_showImGuiDemo);
 
@@ -437,6 +462,7 @@ void UIManager::renderMenuBar(Application& app) {
             if (ImGui::SliderFloat("Range (dB)", &range, 30.0f, 120.0f, "%.0f")) an->setDynamicRange(range);
         }
         ImGui::Separator();
+        ImGui::MenuItem("8-Band Equalizer & Math Generators...", "Shift+E", &m_openEqFunc);
         ImGui::MenuItem("Audio & Video I/O Manager...", "Shift+I", &m_openAudioVideoIO);
         ImGui::EndMenu();
     }
@@ -469,6 +495,9 @@ void UIManager::renderMenuBar(Application& app) {
     }
 
     if (ImGui::BeginMenu("View")) {
+        ImGui::MenuItem("Stage Control Deck (AutoPilot/Cues/Overlay)", "Shift+G", &m_openStagePanel);
+        ImGui::MenuItem("DMX Lighting Patcher (Art-Net)", "Shift+L", &m_openLightingDmx);
+        ImGui::MenuItem("Equalizer & Math Generators", "Shift+E", &m_openEqFunc);
         ImGui::MenuItem("Audio & Video I/O Manager", "Shift+I", &m_openAudioVideoIO);
         ImGui::MenuItem("Show Control (MIDI / Serial / FX)", "Shift+K", &m_openShowControl);
         ImGui::MenuItem("Scenes & Hot-Load Presets", "Shift+B", &m_openPresetsPanel);
@@ -565,6 +594,29 @@ void UIManager::renderMenuBar(Application& app) {
         if (ImGui::Button("I/O")) m_openAudioVideoIO = !m_openAudioVideoIO;
         if (ioHi) ImGui::PopStyleColor();
         if (ImGui::IsItemHovered()) ImGui::SetTooltip("Audio & Video I/O Manager (Shift+I)");
+        ImGui::SameLine();
+        if (m_openEqFunc) ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.20f, 0.45f, 0.72f, 1.0f));
+        if (ImGui::Button("EQ/fx")) m_openEqFunc = !m_openEqFunc;
+        if (m_openEqFunc) ImGui::PopStyleColor();
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("8-Band Equalizer & Custom Math Function Generators (Shift+E)");
+        ImGui::SameLine();
+        if (m_openStagePanel) ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.22f, 0.45f, 0.78f, 1.0f));
+        if (ImGui::Button("STAGE")) m_openStagePanel = !m_openStagePanel;
+        if (m_openStagePanel) ImGui::PopStyleColor();
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("Stage Control Deck: AutoPilot, Cues, A/B Deck, Overlay, Track, Sync (Shift+G)");
+        ImGui::SameLine();
+        if (m_openLightingDmx) ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.65f, 0.45f, 0.15f, 1.0f));
+        if (ImGui::Button("DMX")) m_openLightingDmx = !m_openLightingDmx;
+        if (m_openLightingDmx) ImGui::PopStyleColor();
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("Art-Net DMX512 Lighting Fixture Patcher (Shift+L)");
+        if (StageEngine* se = app.getStageEngine()) {
+            ImGui::SameLine();
+            const bool panic = se->isGlobalPanic();
+            ImGui::PushStyleColor(ImGuiCol_Button, panic ? ImVec4(0.95f, 0.12f, 0.12f, 1.0f) : ImVec4(0.45f, 0.14f, 0.14f, 1.0f));
+            if (ImGui::Button("PANIC")) se->setGlobalPanic(!panic);
+            ImGui::PopStyleColor();
+            if (ImGui::IsItemHovered()) ImGui::SetTooltip("Global Panic Blackout (Shift+Backspace) - Kills ALL screens & DMX");
+        }
     }
 
     ImGui::EndMenuBar();
@@ -614,6 +666,27 @@ void UIManager::renderStatusBar(Application& app) {
 }
 
 void UIManager::renderModals(Application& app) {
+    if (!m_autosavePrompted && app.hasAutosaveRecovery()) {
+        ImGui::OpenPopup("Recover Autosave?");
+        m_autosavePrompted = true;
+    }
+    if (ImGui::BeginPopupModal("Recover Autosave?", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) {
+        ImGui::Text("An autosave snapshot from an unexpected shutdown was found.");
+        ImGui::Text("Would you like to recover your previous stage session?");
+        ImGui::Spacing();
+        if (ImGui::Button("Recover", ImVec2(120, 0))) {
+            app.recoverAutosave();
+            clearSelection();
+            ImGui::CloseCurrentPopup();
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("Discard", ImVec2(120, 0))) {
+            app.discardAutosave();
+            ImGui::CloseCurrentPopup();
+        }
+        ImGui::EndPopup();
+    }
+
     if (m_showUnsaved) {
         ImGui::OpenPopup("Unsaved Changes");
         m_showUnsaved = false;

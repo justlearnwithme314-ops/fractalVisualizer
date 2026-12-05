@@ -1,0 +1,116 @@
+{
+  "format": "Fractal",
+  "version": 2,
+  "currentScene": 0,
+  "transitionType": 1,
+  "transitionDuration": 0.6,
+  "settings": {
+    "renderWidth": 1280,
+    "renderHeight": 720,
+    "audioGain": 1.0,
+    "audioSmoothing": 0.55,
+    "audioRange": 70.0,
+    "autoGain": true,
+    "autoGainTarget": 0.55,
+    "autoBpmSync": true,
+    "bpm": 124.0
+  },
+  "performance": {
+    "funcGens": [
+      { "name": "Julia Real", "expr": "0.5 + 0.5 * sin(t * 0.45)", "minOut": 0.0, "maxOut": 1.0, "clamp01": true },
+      { "name": "Bass Pulse", "expr": "clamp(bass * 1.4 - 0.15, 0, 1) ^ 2", "minOut": 0.0, "maxOut": 1.0, "clamp01": true },
+      { "name": "Treble Spin", "expr": "fract(t * (0.2 + treble * 1.8))", "minOut": 0.0, "maxOut": 1.0, "clamp01": true },
+      { "name": "Julia Imag", "expr": "0.5 + 0.45 * cos(t * 0.35 + bass * 0.8)", "minOut": 0.0, "maxOut": 1.0, "clamp01": true }
+    ]
+  },
+  "scenes": [
+    {
+      "name": "Julia Fractal Tunnel",
+      "enabled": true,
+      "modules": [
+        {
+          "type": "Fractal",
+          "name": "Fractal",
+          "bypassed": false,
+          "powered": true,
+          "pos": [80.0, 220.0],
+          "params": {
+            "Iterations": 120.0,
+            "Real": -0.74,
+            "Imaginary": 0.19,
+            "Zoom": 1.15,
+            "Center_X": 0.0,
+            "Center_Y": 0.0
+          },
+          "links": {
+            "Real": { "source": 56, "min": -0.82, "max": -0.62, "speed": 1.0, "smoothing": 0.15 },
+            "Imaginary": { "source": 59, "min": 0.12, "max": 0.32, "speed": 1.0, "smoothing": 0.15 }
+          }
+        },
+        {
+          "type": "ColorRamp",
+          "name": "ColorRamp",
+          "bypassed": false,
+          "powered": true,
+          "pos": [340.0, 220.0],
+          "params": {
+            "Preset": 4,
+            "Phase": 0.0,
+            "Reverse": false,
+            "Mix": 1.0
+          },
+          "links": {
+            "Phase": { "source": 4, "min": 0.0, "max": 0.35, "speed": 1.0, "smoothing": 0.25 }
+          }
+        },
+        {
+          "type": "Feedback",
+          "name": "Feedback",
+          "bypassed": false,
+          "powered": true,
+          "pos": [600.0, 220.0],
+          "params": {
+            "Amount": 0.86,
+            "Zoom": 1.018,
+            "Rotate": 0.004,
+            "Offset X": 0.0,
+            "Offset Y": 0.0,
+            "Hue Shift": 0.012,
+            "Blend Mode": 2
+          },
+          "links": {
+            "Zoom": { "source": 2, "min": 1.005, "max": 1.05, "speed": 1.0, "smoothing": 0.2 }
+          }
+        },
+        {
+          "type": "Bloom",
+          "name": "Bloom",
+          "bypassed": false,
+          "powered": true,
+          "pos": [860.0, 220.0],
+          "params": {
+            "Threshold": 0.45,
+            "Knee": 0.25,
+            "Intensity": 1.1,
+            "Radius": 3.2,
+            "Tint": [1.0, 1.0, 1.0, 1.0]
+          }
+        },
+        {
+          "type": "Output",
+          "name": "Output",
+          "bypassed": false,
+          "powered": true,
+          "pos": [1120.0, 220.0],
+          "params": {}
+        }
+      ],
+      "connections": [
+        { "source": 0, "target": 1, "input": 0 },
+        { "source": 1, "target": 2, "input": 0 },
+        { "source": 2, "target": 3, "input": 0 },
+        { "source": 3, "target": 4, "input": 0 }
+      ]
+    }
+  ]
+}

@@ -24,6 +24,8 @@
 #include "modules/SimulationModules.h"
 #include "modules/Visual3DModules.h"
 #include "modules/InteractiveModules.h"
+#include "modules/MathVisualModules.h"
+#include "modules/StageVisualModules.h"
 
 #include <filesystem>
 #include <iostream>
@@ -65,6 +67,7 @@ const BuiltinDef kBuiltins[] = {
     {"Effects2D", "Invert", "Invert colors", true},
     {"Effects2D", "Kaleidoscope", "Mirror into rotating segments", true},
     {"Effects2D", "LumaKey", "Key out by brightness", true},
+    {"Effects2D", "MilkWarp", "Classic MilkDrop ping-pong feedback warp (.milk presets)", false},
     {"Effects2D", "Noise", "Procedural GPU noise (Perlin / Voronoi / FBM)", true},
     {"Effects2D", "NoiseBlur", "Noisy scatter blur", true},
     {"Effects2D", "OpticalFlow", "Gradient optical flow motion vectors & warp", false},
@@ -79,11 +82,16 @@ const BuiltinDef kBuiltins[] = {
     {"Geometry", "AudioMeter", "8-band LED spectrum + stereo VU + beat LED", false},
     {"Geometry", "AudioRibbon", "3D flowing audio-reactive ribbon mesh", false},
     {"Geometry", "AudioTexture", "GPU spectrogram, polar spectrum, and oscilloscope", false},
+    {"Geometry", "BeamStrobe", "Moving-point projector fake strobe & laser fans", false},
+    {"Geometry", "Cymatics", "Chladni plates, wave interference & complex math f(z)", false},
     {"Geometry", "DepthTest", "Depth testing for the input geometry", false},
+    {"Geometry", "FourierEpicycles", "Rotating Fourier epicycles + vector arms + traced curve", false},
+    {"Geometry", "LaserScope", "Glowing neon laser soundwave & stereo XY vectorscope", false},
     {"Geometry", "Lissajous", "Lissajous curve", false},
     {"Geometry", "Metaballs", "Raymarched 3D SDF metaballs", true},
     {"Geometry", "Model", "3D model (.obj)", false},
     {"Geometry", "Ocean", "Procedural Gerstner-wave 3D ocean surface", false},
+    {"Geometry", "ParametricMath", "Rose, Maurer Rose, Spirograph, Superformula & Torus Knot", false},
     {"Geometry", "ParticleSystem", "3D GPU particle emitter with beat bursts", false},
     {"Geometry", "Polygon", "Regular polygon", false},
     {"Geometry", "Primitives3D", "Procedural 3D meshes with audio displace", false},
@@ -92,6 +100,7 @@ const BuiltinDef kBuiltins[] = {
     {"Geometry", "SineWave", "Animated sine wave", false},
     {"Geometry", "Spectrum", "Audio spectrum", false},
     {"Geometry", "Starfield", "3D star field", false},
+    {"Geometry", "StrangeAttractor", "3D chaos attractors (Lorenz, Rossler, Aizawa, Thomas, etc.)", false},
     {"Geometry", "Waveform", "Audio waveform", false},
 
     {"Layers", "Blend", "Blend two inputs (32 blend modes)", true},
@@ -209,6 +218,13 @@ const std::map<std::string, Ctor>& nativeCtors() {
         {"ProximityLines", [](const std::string&) { return std::make_unique<ProximityLinesModule>(); }},
         {"Primitives3D",   [](const std::string&) { return std::make_unique<Primitives3DModule>(); }},
         {"Ocean",          [](const std::string&) { return std::make_unique<OceanModule>(); }},
+        {"BeamStrobe",       [](const std::string&) { return std::make_unique<BeamStrobeModule>(); }},
+        {"LaserScope",       [](const std::string&) { return std::make_unique<LaserScopeModule>(); }},
+        {"StrangeAttractor", [](const std::string&) { return std::make_unique<StrangeAttractorModule>(); }},
+        {"ParametricMath",   [](const std::string&) { return std::make_unique<ParametricMathModule>(); }},
+        {"Cymatics",         [](const std::string&) { return std::make_unique<CymaticsModule>(); }},
+        {"FourierEpicycles", [](const std::string&) { return std::make_unique<FourierEpicyclesModule>(); }},
+        {"MilkWarp",         [](const std::string&) { return std::make_unique<MilkWarpModule>(); }},
         {"Formula",        [](const std::string&) { return std::make_unique<FormulaModule>(); }},
         {"PaintCanvas",    [](const std::string&) { return std::make_unique<PaintCanvasModule>(); }},
         {"Comment",        [](const std::string&) { return std::make_unique<CommentModule>(); }},

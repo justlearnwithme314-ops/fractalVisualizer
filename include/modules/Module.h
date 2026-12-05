@@ -79,6 +79,10 @@ enum class LinkSource {
     GamepadRY,     // gamepad right stick Y (0..1)
     GamepadLT,     // gamepad left trigger (0..1)
     GamepadRT,     // gamepad right trigger (0..1)
+    Func1,         // custom math function generator 1 (0..1)
+    Func2,         // custom math function generator 2 (0..1)
+    Func3,         // custom math function generator 3 (0..1)
+    Func4,         // custom math function generator 4 (0..1)
     Count
 };
 const char* linkSourceName(LinkSource s);
@@ -193,6 +197,7 @@ struct AudioFrame {
     float mouseX = 0.5f;
     float mouseY = 0.5f;
     float gamepadAxes[6] = {0.5f, 0.5f, 0.5f, 0.5f, 0.0f, 0.0f};
+    float funcGen[4] = {};        // custom math function generator outputs
     std::function<float(const std::string&)> oscLookup;
 };
 
@@ -314,6 +319,8 @@ public:
     void setBypassed(bool bypassed) { m_bypassed = bypassed; }
     bool isPowered() const { return m_powered; }
     void setPowered(bool powered) { m_powered = powered; }
+    float getLastRenderMs() const { return m_lastRenderMs; }
+    void setLastRenderMs(float ms) { m_lastRenderMs = ms; }
 
     // Audio
     void setAudioFrame(const AudioFrame& frame) { m_audio = frame; }
@@ -367,6 +374,7 @@ protected:
     bool m_initialized = false;
     bool m_bypassed = false;
     bool m_powered = true;
+    float m_lastRenderMs = 0.0f;
 };
 
 } // namespace Fractal

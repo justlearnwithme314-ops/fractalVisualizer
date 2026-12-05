@@ -1,0 +1,98 @@
+{
+  "format": "Fractal",
+  "version": 2,
+  "currentScene": 0,
+  "transitionType": 1,
+  "transitionDuration": 0.6,
+  "settings": {
+    "renderWidth": 1280,
+    "renderHeight": 720,
+    "audioGain": 1.0,
+    "audioSmoothing": 0.55,
+    "audioRange": 70.0,
+    "autoGain": true,
+    "autoGainTarget": 0.55,
+    "autoBpmSync": true,
+    "bpm": 124.0
+  },
+  "performance": {
+    "funcGens": [
+      { "name": "Sine LFO", "expr": "0.5 + 0.5 * sin(t * 2.0)", "minOut": 0.0, "maxOut": 1.0, "clamp01": true },
+      { "name": "Bass Pulse", "expr": "clamp(bass * 1.4 - 0.15, 0, 1) ^ 2", "minOut": 0.0, "maxOut": 1.0, "clamp01": true },
+      { "name": "Treble Spin", "expr": "fract(t * (0.2 + treble * 1.8))", "minOut": 0.0, "maxOut": 1.0, "clamp01": true },
+      { "name": "Harmonic Wave", "expr": "0.5 + 0.35 * sin(t * 3.0) * cos(t * 1.5 + bass * 3.0)", "minOut": 0.0, "maxOut": 1.0, "clamp01": true }
+    ]
+  },
+  "scenes": [
+    {
+      "name": "Liquid Metaballs Trails",
+      "enabled": true,
+      "modules": [
+        {
+          "type": "Metaballs",
+          "name": "Metaballs",
+          "bypassed": false,
+          "powered": true,
+          "pos": [100.0, 220.0],
+          "params": {
+            "Count": 6.0,
+            "Radius": 0.36,
+            "Smoothness": 0.5,
+            "Speed": 1.1,
+            "Orbit": 0.72,
+            "BaseColor": [0.12, 0.55, 1.0, 1.0],
+            "RimColor": [1.0, 0.18, 0.72, 1.0]
+          },
+          "links": {
+            "Radius": { "source": 2, "min": 0.28, "max": 0.52, "speed": 1.0, "smoothing": 0.2 },
+            "Orbit": { "source": 5, "min": 0.55, "max": 1.05, "speed": 1.0, "smoothing": 0.3 }
+          }
+        },
+        {
+          "type": "Trails",
+          "name": "Trails",
+          "bypassed": false,
+          "powered": true,
+          "pos": [380.0, 220.0],
+          "params": {
+            "Strength": 0.78,
+            "Blur": true,
+            "Blur Radius": 0.4,
+            "Speed": 0.18,
+            "Z/X": true
+          },
+          "links": {
+            "Speed": { "source": 4, "min": 0.05, "max": 0.45, "speed": 1.0, "smoothing": 0.25 }
+          }
+        },
+        {
+          "type": "Bloom",
+          "name": "Bloom",
+          "bypassed": false,
+          "powered": true,
+          "pos": [660.0, 220.0],
+          "params": {
+            "Threshold": 0.42,
+            "Knee": 0.25,
+            "Intensity": 1.3,
+            "Radius": 3.5,
+            "Tint": [1.0, 1.0, 1.0, 1.0]
+          }
+        },
+        {
+          "type": "Output",
+          "name": "Output",
+          "bypassed": false,
+          "powered": true,
+          "pos": [940.0, 220.0],
+          "params": {}
+        }
+      ],
+      "connections": [
+        { "source": 0, "target": 1, "input": 0 },
+        { "source": 1, "target": 2, "input": 0 },
+        { "source": 2, "target": 3, "input": 0 }
+      ]
+    }
+  ]
+}

@@ -70,6 +70,10 @@ const char* linkSourceName(LinkSource s) {
         case LinkSource::GamepadRY:     return "Gamepad Right Y";
         case LinkSource::GamepadLT:     return "Gamepad Left Trig";
         case LinkSource::GamepadRT:     return "Gamepad Right Trig";
+        case LinkSource::Func1:         return "Math Func 1";
+        case LinkSource::Func2:         return "Math Func 2";
+        case LinkSource::Func3:         return "Math Func 3";
+        case LinkSource::Func4:         return "Math Func 4";
         case LinkSource::Count:         break;
     }
     return "?";
@@ -382,6 +386,10 @@ void Module::updateLinks(const AudioFrame& audio, float dt) {
             case LinkSource::GamepadRY:     s = audio.gamepadAxes[3]; break;
             case LinkSource::GamepadLT:     s = audio.gamepadAxes[4]; break;
             case LinkSource::GamepadRT:     s = audio.gamepadAxes[5]; break;
+            case LinkSource::Func1:         s = audio.funcGen[0]; break;
+            case LinkSource::Func2:         s = audio.funcGen[1]; break;
+            case LinkSource::Func3:         s = audio.funcGen[2]; break;
+            case LinkSource::Func4:         s = audio.funcGen[3]; break;
             default: break;
         }
 

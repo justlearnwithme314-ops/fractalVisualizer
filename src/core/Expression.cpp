@@ -106,9 +106,11 @@ static bool tokenize(const std::string& src, std::vector<Token>& out, std::strin
 static bool isKnownVar(const std::string& n) {
     static const char* kVars[] = {
         "pi", "tau", "e", "t", "time", "bpm", "beats", "beat", "phase", "bar",
-        "vol", "volume", "bass", "mid", "high", "treble", "onset", "centroid", "peak",
+        "vol", "volume", "sub", "bass", "mid", "high", "treble", "onset", "centroid", "peak",
         "b0", "b1", "b2", "b3", "b4", "b5", "b6", "b7",
+        "eq0", "eq1", "eq2", "eq3", "eq4", "eq5", "eq6", "eq7",
         "m1", "m2", "m3", "m4", "m5", "m6", "m7", "m8",
+        "f1", "f2", "f3", "f4",
         "xy1x", "xy1y", "xy2x", "xy2y",
         "luma", "motion", "lo", "hi", "val", "iter"
     };
@@ -120,6 +122,8 @@ static int expectedArgs(const std::string& fn, int& minArgs, int& maxArgs) {
     struct FnSpec { const char* name; int mn; int mx; };
     static const FnSpec kFns[] = {
         {"sin", 1, 1}, {"cos", 1, 1}, {"tan", 1, 1}, {"abs", 1, 1},
+        {"asin", 1, 1}, {"acos", 1, 1}, {"atan", 1, 1}, {"atan2", 2, 2},
+        {"sinh", 1, 1}, {"cosh", 1, 1}, {"tanh", 1, 1},
         {"sqrt", 1, 1}, {"exp", 1, 1}, {"log", 1, 1}, {"floor", 1, 1},
         {"ceil", 1, 1}, {"round", 1, 1}, {"sign", 1, 1}, {"fract", 1, 1},
         {"noise", 1, 2}, {"rand", 0, 1},
@@ -372,6 +376,7 @@ static double lookupVar(const std::string& n, const ExprContext& ctx) {
     if (n == "phase") return a->beatPhase;
     if (n == "bar") return a->barPhase;
     if (n == "vol" || n == "volume") return a->volume;
+    if (n == "sub") return a->bands[0];
     if (n == "bass") return a->bass;
     if (n == "mid") return a->mid;
     if (n == "high" || n == "treble") return a->high;
@@ -385,7 +390,9 @@ static double lookupVar(const std::string& n, const ExprContext& ctx) {
     if (n == "xy2x") return a->xyPad[1][0];
     if (n == "xy2y") return a->xyPad[1][1];
     if (n.size() == 2 && n[0] == 'b' && n[1] >= '0' && n[1] <= '7') return a->bands[n[1] - '0'];
+    if (n.size() == 3 && n[0] == 'e' && n[1] == 'q' && n[2] >= '0' && n[2] <= '7') return a->bands[n[2] - '0'];
     if (n.size() == 2 && n[0] == 'm' && n[1] >= '1' && n[1] <= '8') return a->macros[n[1] - '1'];
+    if (n.size() == 2 && n[0] == 'f' && n[1] >= '1' && n[1] <= '4') return a->funcGen[n[1] - '1'];
     return 0.0;
 }
 
@@ -426,6 +433,13 @@ static double evalNode(const Node* n, const ExprContext& ctx) {
             if (f == "sin") return std::sin(arg(0));
             if (f == "cos") return std::cos(arg(0));
             if (f == "tan") return std::tan(arg(0));
+            if (f == "asin") return std::asin(std::clamp(arg(0), -1.0, 1.0));
+            if (f == "acos") return std::acos(std::clamp(arg(0), -1.0, 1.0));
+            if (f == "atan") return std::atan(arg(0));
+            if (f == "atan2") return std::atan2(arg(0), arg(1));
+            if (f == "sinh") return std::sinh(std::clamp(arg(0), -20.0, 20.0));
+            if (f == "cosh") return std::cosh(std::clamp(arg(0), -20.0, 20.0));
+            if (f == "tanh") return std::tanh(arg(0));
             if (f == "abs") return std::fabs(arg(0));
             if (f == "sqrt") return std::sqrt(std::max(0.0, arg(0)));
             if (f == "exp") return std::exp(std::clamp(arg(0), -40.0, 40.0));

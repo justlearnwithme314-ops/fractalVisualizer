@@ -1,0 +1,382 @@
+{
+  "format": "Fractal",
+  "version": 2,
+  "currentScene": 0,
+  "transitionType": 1,
+  "transitionDuration": 0.6,
+  "settings": {
+    "renderWidth": 1280,
+    "renderHeight": 720,
+    "audioGain": 1.0,
+    "audioSmoothing": 0.5,
+    "audioRange": 70.0,
+    "autoGain": true,
+    "autoGainTarget": 0.55,
+    "autoBpmSync": true,
+    "bpm": 126.0
+  },
+  "performance": {
+    "funcGens": [
+      { "name": "Strobe Sweep X", "expr": "0.5 + 0.45 * sin(t * 1.3 + bass * 0.7)", "minOut": 0.0, "maxOut": 1.0, "clamp01": true },
+      { "name": "Bass Pulse", "expr": "clamp(bass * 1.4 - 0.15, 0, 1) ^ 2", "minOut": 0.0, "maxOut": 1.0, "clamp01": true },
+      { "name": "Hue Drift", "expr": "fract(t * 0.06 + treble * 0.15)", "minOut": 0.0, "maxOut": 1.0, "clamp01": true },
+      { "name": "Strobe Sweep Y", "expr": "0.5 + 0.45 * cos(t * 1.9 + mid * 0.5)", "minOut": 0.0, "maxOut": 1.0, "clamp01": true }
+    ]
+  },
+  "outputs": [
+    {
+      "name": "Projector 1 - Video Wall",
+      "enabled": false,
+      "monitorIndex": -1,
+      "windowW": 640,
+      "windowH": 360,
+      "renderScale": 1.0,
+      "sourceScene": "Main Video Wall",
+      "crop": [0.0, 0.0, 1.0, 1.0],
+      "corners": [0.0, 1.0, 1.0, 1.0, 1.0, 0.0, 0.0, 0.0],
+      "edgeBlend": [0.0, 0.0, 0.0, 0.0],
+      "edgeGamma": 2.2,
+      "brightness": 1.0,
+      "flipX": false,
+      "flipY": false,
+      "testGrid": false,
+      "muted": false,
+      "followMaster": true,
+      "slices": [],
+      "masks": []
+    },
+    {
+      "name": "Projector 2 - Fake Strobe",
+      "enabled": false,
+      "monitorIndex": -1,
+      "windowW": 640,
+      "windowH": 360,
+      "renderScale": 1.0,
+      "sourceScene": "Projector Strobe",
+      "crop": [0.0, 0.0, 1.0, 1.0],
+      "corners": [0.0, 1.0, 1.0, 1.0, 1.0, 0.0, 0.0, 0.0],
+      "edgeBlend": [0.0, 0.0, 0.0, 0.0],
+      "edgeGamma": 2.2,
+      "brightness": 1.0,
+      "flipX": false,
+      "flipY": false,
+      "testGrid": false,
+      "muted": false,
+      "followMaster": true,
+      "slices": [],
+      "masks": []
+    },
+    {
+      "name": "Projector 3 - Laser Scanner",
+      "enabled": false,
+      "monitorIndex": -1,
+      "windowW": 640,
+      "windowH": 360,
+      "renderScale": 1.0,
+      "sourceScene": "Projector Lasers",
+      "crop": [0.0, 0.0, 1.0, 1.0],
+      "corners": [0.0, 1.0, 1.0, 1.0, 1.0, 0.0, 0.0, 0.0],
+      "edgeBlend": [0.0, 0.0, 0.0, 0.0],
+      "edgeGamma": 2.2,
+      "brightness": 1.0,
+      "flipX": false,
+      "flipY": false,
+      "testGrid": false,
+      "muted": false,
+      "followMaster": true,
+      "slices": [],
+      "masks": []
+    }
+  ],
+  "scenes": [
+    {
+      "name": "Main Video Wall",
+      "enabled": true,
+      "modules": [
+        {
+          "type": "MilkWarp",
+          "name": "MilkWarp",
+          "bypassed": false,
+          "powered": true,
+          "pos": [100.0, 120.0],
+          "params": {
+            "Milk Preset": "",
+            "Zoom": 1.04,
+            "Rotation": 0.015,
+            "Warp": 0.38,
+            "Warp Scale": 2.6,
+            "Decay": 0.96,
+            "Center X": 0.5,
+            "Center Y": 0.5,
+            "Shift X": 0.0,
+            "Shift Y": 0.0,
+            "Swirl": 0.18,
+            "Wave Mode": 2,
+            "Wave Gain": 1.35,
+            "Hue Shift": 0.008,
+            "Wave Hue": 0.55,
+            "Audio Drive": 0.85
+          },
+          "links": {
+            "Zoom": { "source": 2, "min": 1.01, "max": 1.08, "speed": 1.0, "smoothing": 0.2 },
+            "Wave Hue": { "source": 58, "min": 0.0, "max": 1.0, "speed": 1.0, "smoothing": 0.1 }
+          }
+        },
+        {
+          "type": "Cymatics",
+          "name": "Cymatics",
+          "bypassed": false,
+          "powered": true,
+          "pos": [100.0, 360.0],
+          "params": {
+            "Mode": 1,
+            "Mode N": 4.0,
+            "Mode M": 6.0,
+            "Frequency": 5.5,
+            "Phase Speed": 1.0,
+            "Sharpness": 2.2,
+            "Sources": 5,
+            "Hue": 0.6,
+            "Color Style": 0,
+            "Audio Drive": 0.75
+          },
+          "links": {
+            "Hue": { "source": 58, "min": 0.0, "max": 1.0, "speed": 1.0, "smoothing": 0.1 }
+          }
+        },
+        {
+          "type": "Blend",
+          "name": "Blend",
+          "bypassed": false,
+          "powered": true,
+          "pos": [400.0, 220.0],
+          "params": {
+            "Mode": 1,
+            "Opacity": 0.55
+          }
+        },
+        {
+          "type": "Bloom",
+          "name": "Bloom",
+          "bypassed": false,
+          "powered": true,
+          "pos": [680.0, 220.0],
+          "params": {
+            "Threshold": 0.45,
+            "Knee": 0.25,
+            "Intensity": 1.25,
+            "Radius": 3.5,
+            "Tint": [1.0, 1.0, 1.0, 1.0]
+          }
+        },
+        {
+          "type": "Output",
+          "name": "Output",
+          "bypassed": false,
+          "powered": true,
+          "pos": [960.0, 220.0],
+          "params": {}
+        }
+      ],
+      "connections": [
+        { "source": 0, "target": 2, "input": 0 },
+        { "source": 1, "target": 2, "input": 1 },
+        { "source": 2, "target": 3, "input": 0 },
+        { "source": 3, "target": 4, "input": 0 }
+      ]
+    },
+    {
+      "name": "Projector Strobe",
+      "enabled": true,
+      "modules": [
+        {
+          "type": "BeamStrobe",
+          "name": "Moving Spots",
+          "bypassed": false,
+          "powered": true,
+          "pos": [100.0, 120.0],
+          "params": {
+            "Pattern": 0,
+            "Count": 8,
+            "Spot Size": 0.085,
+            "Hardness": 0.9,
+            "Move X": 0.5,
+            "Move Y": 0.5,
+            "Spread": 0.85,
+            "Speed": 1.6,
+            "Rotation": 0.0,
+            "Strobe Hz": 0.0,
+            "Duty Cycle": 0.3,
+            "Hue": 0.55,
+            "Saturation": 0.65,
+            "White Core": 0.92
+          },
+          "links": {
+            "Move X": { "source": 56, "min": 0.2, "max": 0.8, "speed": 1.0, "smoothing": 0.15 },
+            "Move Y": { "source": 59, "min": 0.22, "max": 0.78, "speed": 1.0, "smoothing": 0.15 },
+            "Spot Size": { "source": 2, "min": 0.05, "max": 0.16, "speed": 1.0, "smoothing": 0.2 }
+          }
+        },
+        {
+          "type": "BeamStrobe",
+          "name": "Jump Strobe",
+          "bypassed": false,
+          "powered": true,
+          "pos": [100.0, 360.0],
+          "params": {
+            "Pattern": 4,
+            "Count": 6,
+            "Spot Size": 0.095,
+            "Hardness": 0.92,
+            "Move X": 0.5,
+            "Move Y": 0.5,
+            "Spread": 0.9,
+            "Speed": 2.4,
+            "Rotation": 0.0,
+            "Strobe Hz": 9.0,
+            "Duty Cycle": 0.26,
+            "Hue": 0.1,
+            "Saturation": 0.2,
+            "White Core": 0.98
+          },
+          "links": {
+            "Strobe Hz": { "source": 16, "min": 4.0, "max": 18.0, "speed": 1.0, "smoothing": 0.2 }
+          }
+        },
+        {
+          "type": "Blend",
+          "name": "Blend",
+          "bypassed": false,
+          "powered": true,
+          "pos": [400.0, 220.0],
+          "params": {
+            "Mode": 1,
+            "Opacity": 0.85
+          }
+        },
+        {
+          "type": "Bloom",
+          "name": "Bloom",
+          "bypassed": false,
+          "powered": true,
+          "pos": [680.0, 220.0],
+          "params": {
+            "Threshold": 0.28,
+            "Knee": 0.2,
+            "Intensity": 1.9,
+            "Radius": 4.5,
+            "Tint": [1.0, 1.0, 1.0, 1.0]
+          }
+        },
+        {
+          "type": "Output",
+          "name": "Output",
+          "bypassed": false,
+          "powered": true,
+          "pos": [960.0, 220.0],
+          "params": {}
+        }
+      ],
+      "connections": [
+        { "source": 0, "target": 2, "input": 0 },
+        { "source": 1, "target": 2, "input": 1 },
+        { "source": 2, "target": 3, "input": 0 },
+        { "source": 3, "target": 4, "input": 0 }
+      ]
+    },
+    {
+      "name": "Projector Lasers",
+      "enabled": true,
+      "modules": [
+        {
+          "type": "LaserScope",
+          "name": "Polar Ring",
+          "bypassed": false,
+          "powered": true,
+          "pos": [100.0, 120.0],
+          "params": {
+            "Mode": 2,
+            "Gain": 2.0,
+            "Beam Width": 0.02,
+            "Glow": 1.5,
+            "Scale": 0.9,
+            "Rotation": 0.0,
+            "Hue": 0.38,
+            "Hue Spread": 0.3,
+            "Echoes": 2,
+            "Trigger Sync": true
+          },
+          "links": {
+            "Rotation": { "source": 7, "min": -1.5, "max": 1.5, "speed": 0.12, "smoothing": 0.1 }
+          }
+        },
+        {
+          "type": "BeamStrobe",
+          "name": "Laser Fans",
+          "bypassed": false,
+          "powered": true,
+          "pos": [100.0, 360.0],
+          "params": {
+            "Pattern": 1,
+            "Count": 8,
+            "Spot Size": 0.022,
+            "Hardness": 0.92,
+            "Move X": 0.5,
+            "Move Y": 0.5,
+            "Spread": 0.85,
+            "Speed": 1.2,
+            "Rotation": 0.0,
+            "Strobe Hz": 0.0,
+            "Duty Cycle": 0.35,
+            "Hue": 0.52,
+            "Saturation": 0.95,
+            "White Core": 0.85
+          },
+          "links": {
+            "Rotation": { "source": 7, "min": -1.2, "max": 1.2, "speed": 0.2, "smoothing": 0.1 },
+            "Spread": { "source": 2, "min": 0.5, "max": 1.2, "speed": 1.0, "smoothing": 0.2 }
+          }
+        },
+        {
+          "type": "Blend",
+          "name": "Blend",
+          "bypassed": false,
+          "powered": true,
+          "pos": [400.0, 220.0],
+          "params": {
+            "Mode": 1,
+            "Opacity": 0.9
+          }
+        },
+        {
+          "type": "Bloom",
+          "name": "Bloom",
+          "bypassed": false,
+          "powered": true,
+          "pos": [680.0, 220.0],
+          "params": {
+            "Threshold": 0.25,
+            "Knee": 0.2,
+            "Intensity": 1.85,
+            "Radius": 4.0,
+            "Tint": [1.0, 1.0, 1.0, 1.0]
+          }
+        },
+        {
+          "type": "Output",
+          "name": "Output",
+          "bypassed": false,
+          "powered": true,
+          "pos": [960.0, 220.0],
+          "params": {}
+        }
+      ],
+      "connections": [
+        { "source": 0, "target": 2, "input": 0 },
+        { "source": 1, "target": 2, "input": 1 },
+        { "source": 2, "target": 3, "input": 0 },
+        { "source": 3, "target": 4, "input": 0 }
+      ]
+    }
+  ]
+}

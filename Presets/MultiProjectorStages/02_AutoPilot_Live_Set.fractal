@@ -1,0 +1,395 @@
+{
+  "format": "Fractal",
+  "version": 2,
+  "currentScene": 0,
+  "transitionType": 1,
+  "transitionDuration": 0.8,
+  "settings": {
+    "renderWidth": 1280,
+    "renderHeight": 720,
+    "audioGain": 1.0,
+    "audioSmoothing": 0.5,
+    "audioRange": 70.0,
+    "autoGain": true,
+    "autoGainTarget": 0.55,
+    "autoBpmSync": true,
+    "bpm": 126.0
+  },
+  "performance": {
+    "funcGens": [
+      { "name": "Hue Sweep", "expr": "fract(t * 0.05 + bass * 0.15)", "minOut": 0.0, "maxOut": 1.0, "clamp01": true },
+      { "name": "Bass Pulse", "expr": "clamp(bass * 1.4 - 0.15, 0, 1) ^ 2", "minOut": 0.0, "maxOut": 1.0, "clamp01": true },
+      { "name": "Beam X", "expr": "0.5 + 0.42 * sin(t * 1.3 + bass * 0.6)", "minOut": 0.0, "maxOut": 1.0, "clamp01": true },
+      { "name": "Beam Y", "expr": "0.5 + 0.42 * cos(t * 1.8 + mid * 0.5)", "minOut": 0.0, "maxOut": 1.0, "clamp01": true }
+    ]
+  },
+  "stageEngine": {
+    "autoPilot": {
+      "enabled": false,
+      "mode": 0,
+      "trigger": 1,
+      "intervalSec": 16.0,
+      "intervalBars": 8,
+      "dropThreshold": 0.7,
+      "minCooldownSec": 4.0,
+      "excludedScenes": []
+    },
+    "cues": [
+      { "name": "1. Warmup Tunnel", "sceneName": "BG - MilkWarp Tunnel", "transitionType": 1, "transitionDur": 1.0, "presetSlot": -1, "bpmOverride": 0.0, "bannerText": "" },
+      { "name": "2. Fluid Groove", "sceneName": "BG - Fluid Neon", "transitionType": 1, "transitionDur": 0.8, "presetSlot": -1, "bpmOverride": 0.0, "bannerText": "" },
+      { "name": "3. Cymatics Mandala", "sceneName": "BG - Cymatics Mandala", "transitionType": 1, "transitionDur": 0.8, "presetSlot": -1, "bpmOverride": 0.0, "bannerText": "" },
+      { "name": "4. Laser Soundwave", "sceneName": "Laser - Soundwave", "transitionType": 0, "transitionDur": 0.3, "presetSlot": -1, "bpmOverride": 0.0, "bannerText": "" },
+      { "name": "5. Drop Strobe Beams", "sceneName": "Strobe - Moving Beams", "transitionType": 0, "transitionDur": 0.15, "presetSlot": -1, "bpmOverride": 0.0, "bannerText": "" },
+      { "name": "6. Laser Fan Sweep", "sceneName": "Laser - Fan Sweep", "transitionType": 1, "transitionDur": 0.5, "presetSlot": -1, "bpmOverride": 0.0, "bannerText": "" }
+    ],
+    "activeCueIndex": -1,
+    "quantizeMode": 0,
+    "deck": {
+      "enabled": false,
+      "deckA": 0,
+      "deckB": 1,
+      "crossfader": 0.0,
+      "crossfaderMidiCC": -1,
+      "autoFadeSpeed": 1.2
+    },
+    "stageLocked": false,
+    "autosaveEnabled": true,
+    "autosaveIntervalSec": 120.0
+  },
+  "scenes": [
+    {
+      "name": "BG - MilkWarp Tunnel",
+      "enabled": true,
+      "modules": [
+        {
+          "type": "MilkWarp",
+          "name": "MilkWarp",
+          "bypassed": false,
+          "powered": true,
+          "pos": [120.0, 220.0],
+          "params": {
+            "Milk Preset": "",
+            "Zoom": 1.04,
+            "Rotation": 0.02,
+            "Warp": 0.4,
+            "Warp Scale": 2.6,
+            "Decay": 0.96,
+            "Center X": 0.5,
+            "Center Y": 0.5,
+            "Shift X": 0.0,
+            "Shift Y": 0.0,
+            "Swirl": 0.2,
+            "Wave Mode": 2,
+            "Wave Gain": 1.4,
+            "Hue Shift": 0.008,
+            "Wave Hue": 0.55,
+            "Audio Drive": 0.9
+          },
+          "links": {
+            "Zoom": { "source": 2, "min": 1.01, "max": 1.09, "speed": 1.0, "smoothing": 0.2 },
+            "Wave Hue": { "source": 56, "min": 0.0, "max": 1.0, "speed": 1.0, "smoothing": 0.1 }
+          }
+        },
+        {
+          "type": "Bloom",
+          "name": "Bloom",
+          "bypassed": false,
+          "powered": true,
+          "pos": [440.0, 220.0],
+          "params": { "Threshold": 0.45, "Knee": 0.25, "Intensity": 1.2, "Radius": 3.5, "Tint": [1.0, 1.0, 1.0, 1.0] }
+        },
+        {
+          "type": "Output",
+          "name": "Output",
+          "bypassed": false,
+          "powered": true,
+          "pos": [760.0, 220.0],
+          "params": {}
+        }
+      ],
+      "connections": [
+        { "source": 0, "target": 1, "input": 0 },
+        { "source": 1, "target": 2, "input": 0 }
+      ]
+    },
+    {
+      "name": "BG - Fluid Neon",
+      "enabled": true,
+      "modules": [
+        {
+          "type": "Fluid",
+          "name": "Fluid",
+          "bypassed": false,
+          "powered": true,
+          "pos": [120.0, 220.0],
+          "params": {
+            "Dissipation": 0.99,
+            "Velocity Decay": 0.985,
+            "Splat Radius": 0.015,
+            "Splat Force": 1.4,
+            "Swirl Speed": 1.2,
+            "Audio Drive": 1.6,
+            "Input Mix": 0.25,
+            "Gain": 1.35
+          },
+          "links": {
+            "Splat Force": { "source": 2, "min": 0.8, "max": 3.0, "speed": 1.0, "smoothing": 0.2 }
+          }
+        },
+        {
+          "type": "Bloom",
+          "name": "Bloom",
+          "bypassed": false,
+          "powered": true,
+          "pos": [440.0, 220.0],
+          "params": { "Threshold": 0.45, "Knee": 0.25, "Intensity": 1.25, "Radius": 3.5, "Tint": [1.0, 1.0, 1.0, 1.0] }
+        },
+        {
+          "type": "Output",
+          "name": "Output",
+          "bypassed": false,
+          "powered": true,
+          "pos": [760.0, 220.0],
+          "params": {}
+        }
+      ],
+      "connections": [
+        { "source": 0, "target": 1, "input": 0 },
+        { "source": 1, "target": 2, "input": 0 }
+      ]
+    },
+    {
+      "name": "BG - Cymatics Mandala",
+      "enabled": true,
+      "modules": [
+        {
+          "type": "Cymatics",
+          "name": "Cymatics",
+          "bypassed": false,
+          "powered": true,
+          "pos": [100.0, 220.0],
+          "params": {
+            "Mode": 1,
+            "Mode N": 4.0,
+            "Mode M": 7.0,
+            "Frequency": 6.0,
+            "Phase Speed": 1.0,
+            "Sharpness": 2.0,
+            "Sources": 6,
+            "Hue": 0.55,
+            "Color Style": 1,
+            "Audio Drive": 0.85
+          },
+          "links": {
+            "Hue": { "source": 56, "min": 0.0, "max": 1.0, "speed": 1.0, "smoothing": 0.1 }
+          }
+        },
+        {
+          "type": "Kaleidoscope",
+          "name": "Kaleidoscope",
+          "bypassed": false,
+          "powered": true,
+          "pos": [380.0, 220.0],
+          "params": { "Iterations": 8.0, "Zoom": 1.05, "Rotation": 0.0, "Fill Edges": true }
+        },
+        {
+          "type": "Bloom",
+          "name": "Bloom",
+          "bypassed": false,
+          "powered": true,
+          "pos": [660.0, 220.0],
+          "params": { "Threshold": 0.45, "Knee": 0.25, "Intensity": 1.2, "Radius": 3.2, "Tint": [1.0, 1.0, 1.0, 1.0] }
+        },
+        {
+          "type": "Output",
+          "name": "Output",
+          "bypassed": false,
+          "powered": true,
+          "pos": [940.0, 220.0],
+          "params": {}
+        }
+      ],
+      "connections": [
+        { "source": 0, "target": 1, "input": 0 },
+        { "source": 1, "target": 2, "input": 0 },
+        { "source": 2, "target": 3, "input": 0 }
+      ]
+    },
+    {
+      "name": "Laser - Soundwave",
+      "enabled": true,
+      "modules": [
+        {
+          "type": "LaserScope",
+          "name": "LaserScope",
+          "bypassed": false,
+          "powered": true,
+          "pos": [100.0, 220.0],
+          "params": {
+            "Mode": 0,
+            "Gain": 2.2,
+            "Beam Width": 0.022,
+            "Glow": 1.5,
+            "Scale": 0.9,
+            "Rotation": 0.0,
+            "Hue": 0.36,
+            "Hue Spread": 0.28,
+            "Echoes": 3,
+            "Trigger Sync": true
+          },
+          "links": {
+            "Hue": { "source": 2, "min": 0.32, "max": 0.6, "speed": 1.0, "smoothing": 0.2 }
+          }
+        },
+        {
+          "type": "Trails",
+          "name": "Trails",
+          "bypassed": false,
+          "powered": true,
+          "pos": [380.0, 220.0],
+          "params": { "Strength": 0.55, "Blur": false, "Blur Radius": 0.2, "Speed": 0.0, "Z/X": true }
+        },
+        {
+          "type": "Bloom",
+          "name": "Bloom",
+          "bypassed": false,
+          "powered": true,
+          "pos": [660.0, 220.0],
+          "params": { "Threshold": 0.25, "Knee": 0.2, "Intensity": 1.7, "Radius": 3.5, "Tint": [1.0, 1.0, 1.0, 1.0] }
+        },
+        {
+          "type": "Output",
+          "name": "Output",
+          "bypassed": false,
+          "powered": true,
+          "pos": [940.0, 220.0],
+          "params": {}
+        }
+      ],
+      "connections": [
+        { "source": 0, "target": 1, "input": 0 },
+        { "source": 1, "target": 2, "input": 0 },
+        { "source": 2, "target": 3, "input": 0 }
+      ]
+    },
+    {
+      "name": "Strobe - Moving Beams",
+      "enabled": true,
+      "modules": [
+        {
+          "type": "BeamStrobe",
+          "name": "BeamStrobe",
+          "bypassed": false,
+          "powered": true,
+          "pos": [120.0, 220.0],
+          "params": {
+            "Pattern": 0,
+            "Count": 8,
+            "Spot Size": 0.09,
+            "Hardness": 0.9,
+            "Move X": 0.5,
+            "Move Y": 0.5,
+            "Spread": 0.85,
+            "Speed": 1.8,
+            "Rotation": 0.0,
+            "Strobe Hz": 0.0,
+            "Duty Cycle": 0.3,
+            "Hue": 0.55,
+            "Saturation": 0.6,
+            "White Core": 0.92
+          },
+          "links": {
+            "Move X": { "source": 58, "min": 0.2, "max": 0.8, "speed": 1.0, "smoothing": 0.15 },
+            "Move Y": { "source": 59, "min": 0.25, "max": 0.75, "speed": 1.0, "smoothing": 0.15 },
+            "Strobe Hz": { "source": 16, "min": 0.0, "max": 16.0, "speed": 1.0, "smoothing": 0.25 }
+          }
+        },
+        {
+          "type": "Bloom",
+          "name": "Bloom",
+          "bypassed": false,
+          "powered": true,
+          "pos": [440.0, 220.0],
+          "params": { "Threshold": 0.28, "Knee": 0.2, "Intensity": 1.85, "Radius": 4.5, "Tint": [1.0, 1.0, 1.0, 1.0] }
+        },
+        {
+          "type": "Output",
+          "name": "Output",
+          "bypassed": false,
+          "powered": true,
+          "pos": [760.0, 220.0],
+          "params": {}
+        }
+      ],
+      "connections": [
+        { "source": 0, "target": 1, "input": 0 },
+        { "source": 1, "target": 2, "input": 0 }
+      ]
+    },
+    {
+      "name": "Laser - Fan Sweep",
+      "enabled": true,
+      "modules": [
+        {
+          "type": "BeamStrobe",
+          "name": "BeamStrobe",
+          "bypassed": false,
+          "powered": true,
+          "pos": [100.0, 220.0],
+          "params": {
+            "Pattern": 1,
+            "Count": 10,
+            "Spot Size": 0.025,
+            "Hardness": 0.92,
+            "Move X": 0.5,
+            "Move Y": 0.5,
+            "Spread": 0.9,
+            "Speed": 1.1,
+            "Rotation": 0.0,
+            "Strobe Hz": 0.0,
+            "Duty Cycle": 0.35,
+            "Hue": 0.35,
+            "Saturation": 0.98,
+            "White Core": 0.85
+          },
+          "links": {
+            "Rotation": { "source": 7, "min": -1.4, "max": 1.4, "speed": 0.22, "smoothing": 0.1 },
+            "Spread": { "source": 2, "min": 0.55, "max": 1.25, "speed": 1.0, "smoothing": 0.2 }
+          }
+        },
+        {
+          "type": "RadialBlur",
+          "name": "RadialBlur",
+          "bypassed": false,
+          "powered": true,
+          "pos": [380.0, 220.0],
+          "params": { "Distance": 0.18, "Density": 0.65 },
+          "links": {
+            "Distance": { "source": 2, "min": 0.08, "max": 0.36, "speed": 1.0, "smoothing": 0.2 }
+          }
+        },
+        {
+          "type": "Bloom",
+          "name": "Bloom",
+          "bypassed": false,
+          "powered": true,
+          "pos": [660.0, 220.0],
+          "params": { "Threshold": 0.25, "Knee": 0.2, "Intensity": 1.9, "Radius": 4.0, "Tint": [1.0, 1.0, 1.0, 1.0] }
+        },
+        {
+          "type": "Output",
+          "name": "Output",
+          "bypassed": false,
+          "powered": true,
+          "pos": [940.0, 220.0],
+          "params": {}
+        }
+      ],
+      "connections": [
+        { "source": 0, "target": 1, "input": 0 },
+        { "source": 1, "target": 2, "input": 0 },
+        { "source": 2, "target": 3, "input": 0 }
+      ]
+    }
+  ]
+}

@@ -6,14 +6,17 @@ Node-based, audio-reactive **OpenGL 3.3 / ISF** live visual synthesizer, shader 
 
 ## Features
 
-- **425 Module Entries (83 Built-in + ISF Shader Library)**:
-  - **Generators & Audio Visualizers**: `Waveform`, `Spectrum`, `SineWave`, `Lissajous`, `Polygon`, `Starfield`, `Ocean`, `AudioTexture`, `AudioMeter`, `AudioRibbon`, `ParticleSystem`, `ProximityLines`, `Primitives3D`, OBJ `Model`, `Fractal`, `Shape`, `Metaballs`, `Noise`, `Ramp`, `ColorRamp`.
-  - **Effects, Compositing & GPU Simulations**: `Blend` (32 modes), `Mix`, `MultiMix`, `Mask`, `Bloom`, `Dither`, `Fit`, `Projection`, `Feedback`, `Fluid`, `ReactionDiffusion`, `OpticalFlow`, `Curves`, `LUT` (`.cube` + built-in looks), `ImageAnalyze`, `Palette`, `Formula` (live GLSL editor), `PaintCanvas`, `Comment`.
+- **432 Module Entries (90 Built-in + ISF Shader Library)**:
+  - **Generators, Lasers & Math Visualizers**: `BeamStrobe` (moving-point projector fake strobe & laser fans), `LaserScope` (laser soundwave & XY vectorscope), `StrangeAttractor` (Lorenz/Rossler/Aizawa/Thomas/Halvorsen/Dadras), `ParametricMath` (Rose, Maurer Rose, Spirograph, Superformula, Harmonograph, Torus Knot), `Cymatics` (Chladni, interference ripples, complex domain $f(z)$, hyperbolic lattice), `FourierEpicycles`, `Waveform`, `Spectrum`, `SineWave`, `Lissajous`, `Polygon`, `Starfield`, `Ocean`, `AudioTexture`, `AudioMeter`, `AudioRibbon`, `ParticleSystem`, `ProximityLines`, `Primitives3D`, OBJ `Model`, `Fractal`, `Shape`, `Metaballs`, `Noise`, `Ramp`, `ColorRamp`.
+  - **Effects, Compositing & GPU Simulations**: `MilkWarp` (MilkDrop ping-pong warp + `.milk` preset import), `Blend` (32 modes), `Mix`, `MultiMix`, `Mask`, `Bloom`, `Dither`, `Fit`, `Projection`, `Feedback`, `Fluid`, `ReactionDiffusion`, `OpticalFlow`, `Curves`, `LUT` (`.cube` + built-in looks), `ImageAnalyze`, `Palette`, `Formula` (live GLSL editor), `PaintCanvas`, `Comment`.
   - **Media & Streams**: `ImageFile`, `ImageFolder`, `JpegFolder`, `VideoFile`, `VideoStream` (incl. YouTube via `yt-dlp`), `VideoCapture` / `VideoCaptureDS`, `SpoutReceiver` / `SpoutSender`.
 - **Audio Capture (Mic, Line-In & Windows System Sound Loopback)**:
   - PortAudio mic/line-in devices **plus** zero-driver **Windows WASAPI System Audio Loopback** (`System Audio (Default Output)` and per-endpoint playback capture — reacts directly to Spotify, browsers, DAWs, or system audio without Stereo Mix or virtual cables).
 - **Unified Audio & Video I/O Manager (`Shift+I` / top-bar `I/O`)**:
   - 3-tab control hub for **Audio Input** (8-band live spectrum, Peak/Vol/Beat meters, WASAPI loopback + PortAudio devices, Gain/Smoothing/Range), **Video Inputs** (+Video File, +Image File, URL/YouTube Stream, Webcams/Capture cards, Spout2 Senders, active scene media toggle table), and **Video Outputs & Projectors** (live projector matrix, Mute, Follow Master, SpoutSender, PNG/MP4 export).
+- **8-Band Equalizer & Custom Math Function Generators (`Shift+E` / top-bar `EQ/fx`)**:
+  - Shape all 8 audio bands (`Sub`..`Air`) with per-band Gain, Noise Gate Threshold, Attack/Release, Mute, Solo, and presets (`Flat`, `Bass Punch`, `Mid Focus`, `Treble Spark`, `Strobe Gate`).
+  - Route any EQ band (e.g., `Bass -> Color`, `Treble -> Speed`) via the Quick Router or **4 live Custom Math Function Generators (`Func 1..4` / `f1..f4`)** with real-time formula evaluation and waveform preview.
 - **Global BPM Transport & Modulation Bus**:
   - Play/Pause, Rewind, BPM (20–300), Tap Tempo, beat/bar sync, 8-band FFT (`SubBass`..`Air`), spectral `Onset`, `Centroid`, BPM-synced LFOs, inline algebraic `Expression` evaluator, `ModMatrixPanel` (`Shift+M`), `Macro1..8`, `XY1..2`, `MouseX/Y`, `Gamepad`.
 - **Bidirectional MIDI & OSC**:
@@ -23,8 +26,14 @@ Node-based, audio-reactive **OpenGL 3.3 / ISF** live visual synthesizer, shader 
 - **Live VJ Show Control, Presets & Transitions**:
   - Master `Dimmer`, `Speed`, `Blackout`, `Strobe`, `Freeze`, custom Key/MIDI effect Power/Bypass/Hold bindings (`Shift+K`).
   - **10 Quick Preset Slots** (`F1..F10` / `Shift+F1..F10`), `Presets/` folder disk hot-loading + file auto-reload (`Shift+B`), and `1..9` / `[`/`]` scene switching with GPU transitions (`Cut`, `Crossfade`, `Additive`, `Wipe Left`, `Zoom Dissolve`).
+- **Live Stage Control Deck (`Shift+G` / top-bar `STAGE`) & Safety**:
+  - **Auto-Pilot & Song Cue List**: Sequential / Ping-Pong / Shuffle scene cycling driven by Seconds, Bars, or Audio Drops, plus an ordered Song Cue List with per-cue transitions, BPM overrides, and banner triggers.
+  - **A/B Deck Crossfader + Next-Cue Blind Preview**: Render two scenes simultaneously, crossfade live (mouse/MIDI CC/auto-fade), and inspect the upcoming Deck B / Next Cue in Preview before going live.
+  - **Beat-Quantized Triggers (`Next Beat` / `Next Bar`)**, **Global Stage Overlay** (persistent PNG logo + text banner across scene changes), **MIDI LED Feedback** (`Generic / Launchpad / Akai APC`), **LAN Beat-Link Sync** (UDP port `20808`), **Per-Module Profiler**, **Stage Lock**, **Crash-Recovery Autosave**, and **Global Panic Blackout (`Shift+Backspace`)**.
+- **Art-Net DMX512 Fixture Patcher (`Shift+L` / top-bar `DMX`)**:
+  - Patch RGB, RGBW, 6-ch PARs, Moving Heads, Strobe Bars, and Dimmers directly to audio bands or Custom Math Functions over Art-Net UDP (port `6454`), plus `Audio` **Auto-Gain (AGC)**, **Auto-BPM**, and **WAV Track Player**.
 - **Multi-Screen & Multi-Projector Outputs**:
-  - `OutputWindowManager` + `OutputManagerPanel` (`Shift+O`): shared-context GLFW windows per display/projector with independent Scene/Master routing, **Mute**, **Follow Master (BLK/Dim/Strobe)**, spanning UV crop, 4-corner keystone warp, 4-edge soft blending, brightness/flip, calibration grid, and Identify Outputs.
+  - `OutputWindowManager` + `OutputManagerPanel` (`Shift+O`): shared-context GLFW windows per display/projector with **Multi-Slice Projection Mapping**, **Blackout Masks**, **Render Scale**, independent Scene/Master routing, **Mute**, **Follow Master (BLK/Dim/Strobe)**, spanning UV crop, 4-corner keystone warp, 4-edge soft blending, brightness/flip, calibration grid, and Identify Outputs.
 - **Export, Undo & Headless CLI**:
   - PNG snapshots (`Ctrl+Shift+E`), FFmpeg MP4 video recording (`REC`), 7 starter templates, node-graph Minimap & Grid Snap, full `UndoHistory` (`Ctrl+Z` / `Ctrl+Y`), and headless CLI (`--validate`, `--render`, `--frame`, `--screenshot`, `--test-modules`, `--no-audio`).
 
@@ -84,6 +93,10 @@ CMake automatically downloads GLFW 3.4, GLEW 2.2.0, Dear ImGui (docking), nlohma
 | `Shift+B` | Toggle Hot-Load Presets Browser |
 | `Shift+O` | Toggle Multi-Screen / Projector Output Manager |
 | `Shift+I` | Toggle Audio & Video I/O Manager (incl. System Sound Loopback) |
+| `Shift+E` | Toggle 8-Band Equalizer & Custom Math Function Generators |
+| `Shift+G` | Toggle Stage Control Deck (AutoPilot, Cues, A/B Deck, Overlay, Track, Sync) |
+| `Shift+L` | Toggle Art-Net DMX512 Lighting Fixture Patcher |
+| `Shift+Backspace` | Global Panic Blackout (Kills ALL screens & DMX) |
 | `Ctrl+Shift+E` | Export PNG Snapshot |
 
 ### CLI Examples
