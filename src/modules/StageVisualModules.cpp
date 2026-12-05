@@ -353,6 +353,8 @@ uniform float uEchoZoom;
 uniform int uEchoOrient;
 uniform vec4 uPostFlags; // invert, solarize, brighten, darken
 uniform float uOnset;
+uniform float uExposure;
+uniform int uAutoBalance;
 
 in vec2 vUV;
 out vec4 fragColor;
@@ -373,12 +375,36 @@ void main() {
         col = mix(col, max(col, echoCol), clamp(uEchoAlpha, 0.0, 0.65));
     }
 
-    if (uPostFlags.z > 0.5) col = pow(clamp(col, 0.0, 1.0), vec3(0.84)); // bBrighten
-    if (uPostFlags.w > 0.5) col = pow(clamp(col, 0.0, 1.0), vec3(1.22)); // bDarken
-    if (uPostFlags.y > 0.5) col = abs(col - 0.5) * 2.0;                  // bSolarize
-    if (uPostFlags.x > 0.5) col = 1.0 - col;                             // bInvert
+    if (uPostFlags.z > 0.5) {
+        col = pow(clamp(col, 0.0, 1.0), vec3(0.86)); // bBrighten
+    }
+    if (uPostFlags.w > 0.5) {
+        col = pow(clamp(col, 0.0, 1.0), vec3(uAutoBalance == 1 ? 1.06 : 1.22)); // bDarken
+    }
+    if (uPostFlags.y > 0.5) {
+        vec3 sol = abs(col - 0.5) * 2.0; // bSolarize
+        if (uAutoBalance == 1) {
+            float lum = dot(col, vec3(0.299, 0.587, 0.114));
+            col = mix(col, sol, smoothstep(0.10, 0.38, lum));
+        } else {
+            col = sol;
+        }
+    }
+    if (uPostFlags.x > 0.5) {
+        if (uAutoBalance == 1) {
+            float lum = dot(col, vec3(0.299, 0.587, 0.114));
+            col = mix(col, 1.0 - col, smoothstep(0.06, 0.32, lum) * 0.65);
+        } else {
+            col = 1.0 - col; // bInvert
+        }
+    }
 
-    col *= (1.0 + clamp(uOnset, 0.0, 1.0) * 0.14);
+    col *= uExposure * (1.0 + clamp(uOnset, 0.0, 1.0) * 0.14);
+    if (uAutoBalance == 1) {
+        // Filmic highlight rolloff so overly bright presets never clip solid white
+        col = col / (vec3(1.0) + col * 0.28) * 1.24;
+    }
+
     fragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
 }
 )";
@@ -851,6 +877,8 @@ MilkWarpModule::MilkWarpModule()
     addFloat("Echo Alpha", 0.0f, 0.0f, 0.75f);
     addFloat("Echo Zoom", 1.0f, 0.5f, 2.0f);
     addFloat("Audio Drive", 0.6f, 0.0f, 2.5f);
+    addBool("Auto Balance", true);
+    addFloat("Exposure", 1.0f, 0.25f, 3.0f);
 }
 
 bool MilkWarpModule::initialize(int width, int height) {
@@ -1173,6 +1201,37 @@ bool MilkWarpModule::loadMilkPreset(const std::string& path) {
         }
     }
 
+    uint32_t nameHash = 2166136261u;
+    for (unsigned char ch : fs::u8path(resolved).filename().u8string()) {
+        nameHash ^= ch;
+        nameHash *= 16777619u;
+    }
+
+    if (getBool("Auto Balance")) {
+        // Normalize HLSL-only / custom-wave presets whose scalar defaults make them invisible
+        if (m_milkWaveA < 0.45f) {
+            m_milkWaveA = 0.88f;
+        }
+        if (getFloat("Decay") < 0.88f) {
+            setClampedFloat("Decay", 0.945f);
+        }
+        if (m_hasMilkRgb) {
+            const float mx = std::max({m_milkWaveR, m_milkWaveG, m_milkWaveB});
+            const float mn = std::min({m_milkWaveR, m_milkWaveG, m_milkWaveB});
+            if (mx < 0.25f || (mx - mn) < 0.08f) {
+                // Monochrome or near-black base wave RGB -> promote to vivid preset-hashed palette hue
+                m_hasMilkRgb = false;
+                setClampedFloat("Wave Hue", static_cast<float>(nameHash % 360u) / 360.0f);
+            }
+        }
+        if (getFloat("Warp") < 0.08f && std::fabs(getFloat("Zoom") - 1.0f) < 0.008f && std::fabs(getFloat("Rotation")) < 0.003f) {
+            setClampedFloat("Zoom", 1.028f + static_cast<float>((nameHash >> 3) % 25u) * 0.001f);
+            setClampedFloat("Warp", 0.30f + static_cast<float>((nameHash >> 8) % 35u) * 0.01f);
+            const float sign = (nameHash & 1u) ? 1.0f : -1.0f;
+            setClampedFloat("Rotation", sign * (0.010f + static_cast<float>((nameHash >> 12) % 16u) * 0.001f));
+        }
+    }
+
     if (m_hasMilkRgb) {
         const float hue = rgbToHue(m_milkWaveR, m_milkWaveG, m_milkWaveB, getFloat("Wave Hue", 0.55f));
         setClampedFloat("Wave Hue", hue);
@@ -1415,6 +1474,18 @@ void MilkWarpModule::render(Renderer* renderer, float time) {
         effIbA = rd("ib_a", effIbA, 0.0f, 1.0f);
     }
 
+    if (getBool("Auto Balance")) {
+        effDecay = std::clamp(effDecay, 0.88f, 0.978f);
+        effWaveA = std::clamp(effWaveA, 0.55f, 1.10f);
+        const float rgbSum = effWaveR + effWaveG + effWaveB;
+        if (rgbSum < 0.35f) {
+            const float boost = (rgbSum > 0.01f) ? (0.85f / rgbSum) : 1.0f;
+            effWaveR = (rgbSum > 0.01f) ? std::clamp(effWaveR * boost, 0.0f, 1.0f) : 0.45f;
+            effWaveG = (rgbSum > 0.01f) ? std::clamp(effWaveG * boost, 0.0f, 1.0f) : 0.82f;
+            effWaveB = (rgbSum > 0.01f) ? std::clamp(effWaveB * boost, 0.0f, 1.0f) : 1.00f;
+        }
+    }
+
     ++m_frameCount;
 
     const int w = m_outputTarget->getWidth();
@@ -1518,6 +1589,8 @@ void MilkWarpModule::render(Renderer* renderer, float time) {
                           m_milkBrighten ? 1.0f : 0.0f,
                           m_milkDarken ? 1.0f : 0.0f);
     m_compShader->setFloat("uOnset", m_audio.onset);
+    m_compShader->setFloat("uExposure", getFloat("Exposure"));
+    m_compShader->setInt("uAutoBalance", getBool("Auto Balance") ? 1 : 0);
     renderer->drawFullscreenQuad();
     m_compShader->unbind();
     glActiveTexture(GL_TEXTURE0);
